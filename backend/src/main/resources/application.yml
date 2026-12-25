@@ -1,0 +1,14 @@
+server:
+  address: 127.0.0.1   # private project: only this computer can open it
+  port: 8080
+app:
+  data-dir: ${APP_DATA_DIR:../data}
+  web-dir: ${APP_WEB_DIR:../web}
+  # Free public OpenStreetMap services, no key. Each can be replaced by a copy running on this computer.
+  routing-url: ${APP_ROUTING_URL:https://routing.openstreetmap.de/routed-car}
+  places-url: ${APP_PLACES_URL:https://photon.komoot.io}
+  nearby-url: ${APP_NEARBY_URL:https://overpass-api.de}
+management:
+  endpoints.web.exposure.include: health
+spring:
+  application.name: planmyevtrip

@@ -1,0 +1,141 @@
+package com.planmyevtrip.trip;
+
+import java.net.URI;
+import java.net.http.HttpClient;
+import java.net.http.HttpRequest;
+import java.net.http.HttpResponse;
+import java.time.Clock;
+import java.time.Duration;
+import java.time.Instant;
+import java.util.LinkedHashMap;
+import java.util.Map;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.locks.ReentrantLock;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.json.JsonMapper;
+
+/**
+ * Calls one free public service within its fair-use rules: one call at a time with a gap between calls, answers
+ * remembered for a day, a pause after a failure, and no more calls after a refusal until the server restarts.
+ */
+public class SharedService {
+    public static class Unavailable extends RuntimeException {
+        public Unavailable(String message) {
+            super(message);
+        }
+    }
+
+    private record Saved(JsonNode answer, Instant until) {}
+
+    private static final Logger log = LoggerFactory.getLogger(SharedService.class);
+    private static final int MAX_BYTES = 8_000_000;
+    private final String name;
+    private final String baseUrl;
+    private final Duration gap;
+    private final HttpClient http;
+    private final JsonMapper json;
+    private final Clock clock;
+    private final ReentrantLock turn = new ReentrantLock(true);
+    private final Map<String, Saved> saved = new LinkedHashMap<>(16, 0.75f, true) {
+        @Override
+        protected boolean removeEldestEntry(Map.Entry<String, Saved> eldest) {
+            return size() > 200;
+        }
+    };
+    private long lastCallNanos;
+    private boolean called;
+    private boolean refused;
+    private Instant pausedUntil = Instant.MIN;
+
+    public SharedService(String name, String baseUrl, Duration gap, HttpClient http, JsonMapper json, Clock clock) {
+        this.name = name;
+        this.baseUrl = baseUrl;
+        this.gap = gap;
+        this.http = http;
+        this.json = json;
+        this.clock = clock;
+    }
+
+    /** At most one call per second, the strictest rule among the services used. */
+    static SharedService of(String name, String baseUrl, JsonMapper json, Clock clock) {
+        HttpClient http = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(5)).followRedirects(HttpClient.Redirect.NEVER).build();
+        return new SharedService(name, baseUrl, Duration.ofMillis(1100), http, json, clock);
+    }
+
+    /** Returns the answer for status 200, and also for 400, which these services use for "no route found". */
+    public JsonNode get(String pathAndQuery) {
+        try {
+            if (!turn.tryLock(20, TimeUnit.SECONDS)) {
+                throw new Unavailable(name + " is busy. Try again in a moment.");
+            }
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            throw new Unavailable(name + " was interrupted.");
+        }
+        try {
+            Saved s = saved.get(pathAndQuery);
+            if (s != null && clock.instant().isBefore(s.until())) {
+                return s.answer();
+            }
+            if (refused) {
+                throw new Unavailable(name + " refused our requests, so calls are stopped.");
+            }
+            if (clock.instant().isBefore(pausedUntil)) {
+                throw new Unavailable(name + " is not reachable right now. Try again in a minute.");
+            }
+            return call(pathAndQuery);
+        } finally {
+            turn.unlock();
+        }
+    }
+
+    private JsonNode call(String pathAndQuery) {
+        long pause = 30;
+        try {
+            if (called) {
+                long wait = gap.toNanos() - (System.nanoTime() - lastCallNanos);
+                if (wait > 0) {
+                    TimeUnit.NANOSECONDS.sleep(wait);
+                }
+            }
+            HttpRequest request = HttpRequest.newBuilder(URI.create(baseUrl + pathAndQuery)).timeout(Duration.ofSeconds(15))
+                    .header("Accept", "application/json").header("User-Agent", "personal-ev-map/0.1 (private, one user)").build();
+            HttpResponse<java.io.InputStream> response;
+            try {
+                response = http.send(request, HttpResponse.BodyHandlers.ofInputStream());
+            } finally {
+                called = true;
+                lastCallNanos = System.nanoTime();
+            }
+            try (var in = response.body()) {
+                int code = response.statusCode();
+                refused = code == 401 || code == 403;
+                if (code != 200 && code != 400) {
+                    pause = Math.max(pause, response.headers().firstValue("Retry-After").filter(v -> v.matches("\\d{1,6}"))
+                            .map(Long::parseLong).orElse(0L));
+                    throw new IllegalStateException("answered " + code);
+                }
+                byte[] body = in.readNBytes(MAX_BYTES + 1);
+                if (body.length > MAX_BYTES) {
+                    throw new IllegalStateException("answer too large");
+                }
+                JsonNode answer = json.readTree(body);
+                if (code == 200 && !answer.has("remark")) { // Overpass reports its own time-outs in "remark"
+                    saved.put(pathAndQuery, new Saved(answer, clock.instant().plus(Duration.ofDays(1))));
+                }
+                return answer;
+            }
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            throw new Unavailable(name + " was interrupted.");
+        } catch (Exception e) {
+            pausedUntil = clock.instant().plusSeconds(pause);
+            // The request itself is not logged: it holds the user's start and destination.
+            log.warn("{}: {}", name, e instanceof IllegalStateException ? e.getMessage() : e.getClass().getSimpleName());
+            throw new Unavailable(refused ? name + " refused our requests, so calls are stopped."
+                    : name + " is not reachable right now. Try again in a minute.");
+        }
+    }
+}

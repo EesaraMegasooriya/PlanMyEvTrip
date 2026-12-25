@@ -1,0 +1,11 @@
+# PUCSL map: no reuse licence stated, and it contains contact details
+data/raw/pucsl-map.kml
+.env
+# Copies of operators' pages and everything built from them: private use only
+data/raw/operators/
+data/stations.csv
+data/stations.geojson
+map.html
+data/stations.json
+backend/target/
+__pycache__/

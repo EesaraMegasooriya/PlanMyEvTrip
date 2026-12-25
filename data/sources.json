@@ -1,0 +1,21 @@
+{
+  "comment": "One entry per source. mode: LIVE = polled by the server; LIST = locations only, refreshed by tools/build_stations.py; COPY = one saved copy, never fetched again automatically; NONE = not used.",
+  "sources": [
+    {"name": "VOLT Charge website", "operator": "VOLT Charge", "mode": "LIVE", "refresh": "--refresh", "note": "Locations from the website list; live status from the public feed its map page uses.",
+     "live": {"url": "https://app.voltcharge.lk/api/mobile/charger/map/public", "minSecondsBetweenCalls": 60, "expireAfterSeconds": 300}},
+    {"name": "GreenEV website", "operator": "GreenEV", "mode": "LIST", "refresh": "--refresh", "note": "The file has no live status."},
+    {"name": "chargeNET website", "operator": "chargeNET", "mode": "LIST", "refresh": "--refresh", "note": "The page has no live status, and the robots file excludes /api/."},
+    {"name": "DIMO EVO website", "operator": "DIMO EVO", "mode": "LIST", "refresh": "--refresh", "note": "Map pins only."},
+    {"name": "John Keells BYD list", "operator": "", "mode": "LIST", "refresh": "--refresh", "note": "Partner list; adds plug types."},
+    {"name": "REcharge LK website", "operator": "REcharge LK", "mode": "COPY", "refresh": "none", "note": "Never fetch automatically: the live link also returns private account data."},
+    {"name": "EVCircle website", "operator": "EVCircle", "mode": "COPY", "refresh": "by hand", "note": "Has an 'availability' number whose meaning is undocumented, so it is not shown."},
+    {"name": "Lanka EV Plus list", "operator": "Lanka EV Plus", "mode": "COPY", "refresh": "by hand", "note": "Terms forbid scraping. Live status needs their written permission."},
+    {"name": "Operator announcement", "operator": "VEDRIVE", "mode": "COPY", "refresh": "by hand", "note": "Sites named by the operator; pins mark the building."},
+    {"name": "PUCSL map", "operator": "", "mode": "COPY", "refresh": "by hand", "note": "Regulator's map."},
+    {"name": "Open Charge Map", "operator": "", "mode": "COPY", "refresh": "by hand", "note": "Community data, CC BY 4.0. Mostly checked in 2023."},
+    {"name": "OpenStreetMap", "operator": "", "mode": "COPY", "refresh": "by hand", "note": "Community data, ODbL."},
+    {"name": "Added by you", "operator": "", "mode": "COPY", "refresh": "data/manual-stations.csv", "note": "Your own checked stations."},
+    {"name": "eMotion", "operator": "eMotion", "mode": "NONE", "refresh": "none", "note": "Terms need written consent."},
+    {"name": "ChargeLK", "operator": "ChargeLK", "mode": "NONE", "refresh": "none", "note": "Public map shows only demo stations."}
+  ]
+}

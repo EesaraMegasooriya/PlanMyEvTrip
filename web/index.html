@@ -1,0 +1,174 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>PlanMyEvTrip</title><link rel="icon" href="icon.png">
+<link rel="stylesheet" href="https://unpkg.com/maplibre-gl@5.6.0/dist/maplibre-gl.css">
+<script src="https://unpkg.com/maplibre-gl@5.6.0/dist/maplibre-gl.js"></script>
+<style>
+body{margin:0;font:15px/1.45 system-ui,sans-serif;color:#17212b}#map{position:fixed;inset:0}
+#panel{position:fixed;top:12px;left:12px;width:min(310px,calc(100vw - 80px));max-height:calc(100vh - 90px);overflow:auto;background:#fff;border-radius:10px;padding:14px;box-shadow:0 2px 14px #0003;box-sizing:border-box}
+h1{background:#00102a;margin:-14px -14px 10px;padding:12px 16px}h1 img{display:block;width:100%;max-width:250px;height:auto;margin:auto}input[type=search],select{width:100%;box-sizing:border-box;padding:9px;font:inherit;border:1px solid #8593a0;border-radius:6px;background:#fff;color:inherit}
+summary{cursor:pointer;padding:6px 0;font-weight:600}.row{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}.row label{font-size:13px}
+.check{display:flex;gap:8px;align-items:center;padding:5px 0}.check i{width:12px;height:12px;border-radius:50%;flex:none}.check b{margin-left:auto;font-weight:500}
+#count{margin:10px 0 0;font-weight:600}.note{font-size:13px;color:#4a5966;margin:2px 0}
+.pop b{font-size:16px}.pop p{margin:4px 0}.pop ul{margin:4px 0;padding-left:18px}code{user-select:all;background:#eef2f5;padding:4px;display:block;overflow-wrap:anywhere}
+.AVAILABLE{color:#0a6b2e}.CHARGING{color:#8a4b00}.INOPERATIVE{color:#b3151b}.UNKNOWN,.NONE{color:#4a5966}
+#trip label{display:block;font-size:13px;margin-top:8px}.sug{border:1px solid #c5ced6;border-radius:6px;margin-top:3px}.sug:empty{display:none}
+.sug h2{font-size:13px;margin:0;padding:7px 8px 2px;color:#4a5966}.pop h2{font-size:14px;margin:8px 0 2px}.maplibregl-popup-content{max-height:40vh;overflow:auto;box-sizing:border-box}.sug button,.stop{display:block;width:100%;text-align:left;background:none;border:0;border-bottom:1px solid #e3e8ec;padding:8px;font:inherit;font-size:14px;color:inherit;cursor:pointer}.sug button:hover,.stop:hover{background:#eef2f5}
+.sug small,.stop small{display:block;color:#4a5966}.btn{padding:8px 12px;font:inherit;border-radius:6px;border:1px solid #8593a0;background:#fff;color:#17212b;cursor:pointer}.main{background:#00102a;color:#fff;border-color:#00102a}.btn:disabled{opacity:.6}
+.acts{display:flex;gap:8px;margin:10px 0 6px;flex-wrap:wrap}.list{margin:0 0 8px;max-height:300px;overflow:auto}#tripmsg{font-weight:600;margin:8px 0 2px}[hidden]{display:none!important}
+@media(max-width:599px){#panel{max-height:52vh}.maplibregl-popup-content{max-height:31vh}}
+</style></head><body><div id="map"></div>
+<div id="panel"><h1><img src="logo.webp" alt="PlanMyEvTrip" width="760" height="195"></h1>
+<input type="search" id="q" placeholder="Town, place or charger name" aria-label="Find chargers by town, place or charger name" autocomplete="off"><div class="sug" id="qsug"></div>
+<div class="acts"><button class="btn main" id="near">Chargers near me</button><button class="btn" id="allbtn" hidden>Show all</button></div>
+<label class="check" id="freebox" hidden><input type="checkbox" id="free">Available now (VOLT Charge only)</label>
+<p id="count" aria-live="polite">Loading stations…</p><p id="hidden" class="note"></p><p id="livenote" class="note" aria-live="polite"></p>
+<div class="list" id="results"></div>
+<details id="filters"><summary>Charger filters</summary>
+<div class="row"><label>Plug<select id="plug"><option value="">Any</option></select></label>
+<label>Type<select id="cur"><option value="">Any</option><option>AC</option><option>DC</option></select></label></div>
+<div class="row"><label>Power, at least<select id="kw"><option value="0">Any</option><option value="7">7 kW</option><option value="22">22 kW</option><option value="40">40 kW</option><option value="60">60 kW</option><option value="100">100 kW</option></select></label></div>
+</details>
+<details id="trip"><summary>Plan a trip</summary>
+<label for="from">From</label><input type="search" id="from" autocomplete="off" placeholder="Town or place"><div class="sug" id="fromsug"></div>
+<label for="to">To</label><input type="search" id="to" autocomplete="off" placeholder="Town or place"><div class="sug" id="tosug"></div>
+<label>Extra driving to a charger, at most<select id="extra"><option value="5">5 minutes</option><option value="10" selected>10 minutes</option><option value="20">20 minutes</option></select></label>
+<div class="acts"><button class="btn main" id="go">Find route</button><button class="btn" id="here">Start from my location</button><button class="btn" id="clear" hidden>Clear trip</button></div>
+<p id="tripmsg" role="status"></p><p id="gap" class="note"></p><div class="list" id="stops"></div>
+<p class="note">Places you type go to Photon, and your start and destination go to the FOSSGIS route server. Routes: OSRM, © OpenStreetMap contributors. <a href="https://www.openstreetmap.org/fixthemap" target="_blank" rel="noopener">Fix the map</a></p></details>
+<details id="ops"><summary>Brands</summary></details></div>
+<script>
+const EMBEDDED=/*DATA*/null;
+const $=id=>document.getElementById(id),el=(t,x='',c='')=>{const e=document.createElement(t);e.textContent=x;if(c)e.className=c;return e};
+const COLORS={chargeNET:'#0b6bcb','VOLT Charge':'#c2410c',GreenEV:'#15803d',SLAM:'#7c3aed','Ather Grid':'#0e7490','Lanka EV Plus':'#be185d','DIMO EVO':'#a16207',VEDRIVE:'#7f1d1d',LECO:'#0f766e','REcharge LK':'#4d7c0f',EVCircle:'#9333ea'};
+const group=o=>COLORS[o]?o:(o?'Other brands':'Unknown brand'),color=g=>COLORS[g]||(g==='Other brands'?'#475569':'#94a3b8');
+const WORDS={AVAILABLE:'Available',CHARGING:'In use',INOPERATIVE:'Offline',OUTOFORDER:'Out of order',RESERVED:'Reserved',BLOCKED:'Blocked',UNKNOWN:'Status unknown'};
+const RING={AVAILABLE:'#16a34a',CHARGING:'#f59e0b',INOPERATIVE:'#dc2626'};
+let center=null,centerMark=null;
+let trip=null,ends={from:null,to:null},marks={};
+const nearBoxes={}; // kept, so a live update does not close an open list
+let S=[],byId={},live={},on=new Set(),popupId=null,popup=null;
+const statusOf=s=>{const l=live[s.id];if(!l)return null;return l.expiresAt&&Date.parse(l.expiresAt)>Date.now()?l.status:'UNKNOWN'};
+const map=window.map=new maplibregl.Map({container:'map',style:'https://tiles.openfreemap.org/styles/positron',center:[80.7,7.8],zoom:6.8,attributionControl:{customAttribution:'Stations: © OpenStreetMap contributors, Open Charge Map (CC BY 4.0), PUCSL and operator websites'}});
+map.addControl(new maplibregl.NavigationControl(),'top-right');map.addControl(new maplibregl.GeolocateControl({trackUserLocation:true}),'top-right');
+
+function shown(){
+ const q=$('q').value.trim().toLowerCase(),plug=$('plug').value,cur=$('cur').value,kw=+$('kw').value,free=$('free').checked;let unknown=0;
+ const list=S.filter(s=>{
+  if(!on.has(group(s.operator))||(q&&!center&&!(s.name+' '+s.address+' '+s.operator).toLowerCase().includes(q)))return false;
+  if(trip&&!trip.at[s.id])return false;
+  if(free&&statusOf(s)!=='AVAILABLE')return false;
+  if((plug&&s.plugs.length&&!s.plugs.includes(plug))||(cur&&s.currents.length&&!s.currents.includes(cur))||(kw&&s.maxPowerKw&&s.maxPowerKw<kw))return false;
+  if((plug&&!s.plugs.length)||(cur&&!s.currents.length)||(kw&&!s.maxPowerKw)){unknown++;return false}
+  return true});
+ return{list,unknown}}
+function draw(){
+ const{list,unknown}=shown();$('count').textContent=list.length+' of '+S.length+' locations'+(trip?' (this trip only)':'');drawStops(list);drawResults(list);
+ $('hidden').textContent=unknown?unknown+' more might match, but their charger details are not known.':'';
+ const src=map.getSource('s');if(src)src.setData({type:'FeatureCollection',features:list.map(s=>({type:'Feature',geometry:{type:'Point',coordinates:[s.lng,s.lat]},properties:{id:s.id,color:color(group(s.operator)),ring:RING[statusOf(s)]||'#fff'}}))})}
+function details(s){
+ const d=el('div','','pop');d.append(el('b',s.name),el('p',s.operator||'Unknown brand'));if(s.address)d.append(el('p',s.address));
+ const st=statusOf(s),l=live[s.id];
+ if(st){const p=el('p','',st);p.append(el('strong',WORDS[st]));if(l.checkedAt)p.append(' · checked '+new Date(l.checkedAt).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'}));d.append(p)}
+ else d.append(el('p','Live status not provided','NONE'));
+ const facts=[s.currents.join(' and '),s.plugs.join(', '),s.maxPowerKw?'up to '+s.maxPowerKw+' kW':''].filter(Boolean);
+ d.append(el('p',facts.length?facts.join(' · '):'Plug and power not known'));
+ if(st&&l.chargers.length>1){const u=el('ul');l.chargers.forEach((c,i)=>{const k=s.chargers.find(x=>x.id===c.id)||{};u.append(el('li',[k.current||'Charger '+(i+1),k.powerKw?k.powerKw+' kW':'',st==='UNKNOWN'?WORDS.UNKNOWN:WORDS[c.status]].filter(Boolean).join(' · ')))});d.append(u)}
+ d.append(el('p',s.level+' · '+s.sources.join('; '),'note'));
+ const t=trip&&trip.at[s.id];if(t)d.append(el('p',`About ${Math.round(t.alongKm)} km into the trip · ${extraText(t)}`));if(t&&t.checkAccess)d.append(el('p','Check the entrance: it may not open onto the road used here.','note'));
+ if(!EMBEDDED){const box=nearBoxes[s.id]||(nearBoxes[s.id]=el('div'));if(!box.firstChild){const b=el('button','Places nearby','btn');b.onclick=()=>nearby(s,box);box.append(b)}d.append(box)}
+ d.append(tripButtons(s.name,s.lat,s.lng));
+ const a=el('a','Directions on OpenStreetMap');a.href=`https://www.openstreetmap.org/directions?to=${s.lat},${s.lng}`;a.target='_blank';a.rel='noopener';d.append(a);return d}
+const extraText=t=>t.extraMinutes<1?'on the way':'+'+Math.round(t.extraMinutes)+' min';
+function tripButtons(name,lat,lng){const w=el('div','','acts');if(EMBEDDED)return w;
+ for(const[k,label]of[['from','Start here'],['to','Go here']]){const b=el('button',label,'btn');b.onclick=()=>{setEnd(k,{name,lat,lng});$('trip').open=true;popup&&popup.remove()};w.append(b)}return w}
+function setEnd(k,p){if(trip)clearTrip();ends[k]=p;$(k).value=p.name;$(k+'sug').replaceChildren();$('tripmsg').textContent='';mark(k)}
+function mark(k){marks[k]&&marks[k].remove();const p=ends[k];marks[k]=p?new maplibregl.Marker({color:k==='from'?'#17212b':'#b3151b'}).setLngLat([p.lng,p.lat]).addTo(map):null}
+async function api(url,opt){const r=await fetch(url,opt).catch(()=>{throw Error('The server is not reachable.')});const j=await r.json().catch(()=>({}));if(!r.ok)throw Error(j.message||'Something went wrong. Try again.');return j}
+const typed={from:0,to:0,q:0};let asking=Promise.resolve();
+async function suggest(k,text){ // one request at a time; only the latest text is looked up
+ const n=++typed[k],main=k==='q';if(main){if(EMBEDDED)return[]}else{ends[k]=null;mark(k);if(trip)clearTrip()}const box=$(k+'sug');if(text.trim().length<3){box.replaceChildren();return[]}
+ await new Promise(r=>setTimeout(r,400));if(n!==typed[k])return[];
+ const job=asking.then(()=>n===typed[k]?api('api/v1/places?q='+encodeURIComponent(text.trim())):null);asking=job.catch(()=>{});
+ let found;try{found=await job}catch(e){if(n===typed[k])box.replaceChildren(el('p',e.message,'note'));return[]}
+ if(!found||n!==typed[k])return[];
+ const t=text.trim().toLowerCase(),own=S.filter(s=>s.name.toLowerCase().includes(t)).slice(0,3).map(s=>({name:s.name,area:(s.operator||'Unknown brand')+' charger',lat:s.lat,lng:s.lng}));
+ const all=main?found.slice(0,4):[...found,...own];
+ box.replaceChildren(...all.map(p=>{const b=el('button',p.name);b.type='button';b.append(el('small',p.area));b.onclick=()=>{typed[k]++;main?setCenter(p):setEnd(k,p)};return b}));
+ if(main){if(all.length)box.prepend(el('h2','Chargers near'))}else if(!all.length)box.append(el('p','No place found. You can also click the map.','note'));return all}
+function clearTrip(){trip=null;planning++;$('go').disabled=false;$('clear').hidden=true;$('tripmsg').textContent='';const l=map.getSource('route');l&&l.setData({type:'FeatureCollection',features:[]});draw()}
+let planning=0;
+async function plan(){
+ if(center)setCenter(null);
+ for(const k of['from','to'])if(!ends[k]){$('tripmsg').textContent=`Choose ${k==='from'?'a start':'a destination'} from the list, or click the map.`;$(k).focus();return}
+ const n=++planning;$('go').disabled=true;$('tripmsg').textContent='Finding the route and chargers. Long trips can take up to half a minute…';
+ const at=p=>({lat:p.lat,lng:p.lng});
+ try{const t=await api('api/v1/trip',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({from:at(ends.from),to:at(ends.to),maxExtraMinutes:+$('extra').value})});
+  if(n!==planning)return;t.at=Object.fromEntries(t.stops.map(s=>[s.id,s]));trip=t;$('clear').hidden=false;
+  const m=Math.round(t.minutes);$('tripmsg').textContent=`${Math.round(t.km)} km · ${m>=60?Math.floor(m/60)+' h ':''}${m%60} min without traffic`;
+  if(popup)popup.remove();const put=()=>map.getSource('route').setData({type:'Feature',geometry:{type:'LineString',coordinates:t.line},properties:{}});map.getSource('route')?put():map.once('load',put);
+  const b=new maplibregl.LngLatBounds();t.line.forEach(p=>b.extend(p));const wide=innerWidth>=600;map.fitBounds(b,{padding:wide?{left:370,right:70,top:60,bottom:60}:{left:30,right:30,top:innerHeight*.52+30,bottom:70}});draw()}
+ catch(e){if(n===planning)$('tripmsg').textContent=e.message}
+ finally{if(n===planning)$('go').disabled=false}}
+const km=(a,b)=>111.195*Math.hypot(a.lat-b.lat,(a.lng-b.lng)*Math.cos(a.lat*Math.PI/180));
+const small=()=>innerWidth<600; // on phones the panel covers the top half, so details open below the pin
+function show(s){open([s.lng,s.lat],details(s),s.id);focusOn(s,14)}
+function focusOn(s,zoom=0){map.easeTo({center:[s.lng,s.lat],zoom:Math.max(map.getZoom(),zoom),offset:small()?[0,innerHeight*.06]:[innerWidth<1000?160:0,0]})}
+function row(s,lead,extra){const b=el('button',lead,'stop'),st=statusOf(s),m=el('small',[s.operator||'Unknown brand',s.currents.join('/'),s.maxPowerKw?s.maxPowerKw+' kW':'power unknown',extra].filter(Boolean).join(' · ')+' · ');
+ m.append(st?el('strong',WORDS[st],st):'No live status');b.append(m);b.onclick=()=>{show(s)};return b}
+function drawResults(list){
+ const box=$('results'),q=$('q').value.trim();$('allbtn').hidden=!center;if(trip||(!center&&!q)){box.replaceChildren();return}
+ const on=center?list.map(s=>[s,km(center,s)]).sort((a,b)=>a[1]-b[1]):list.map(s=>[s,0]).sort((a,b)=>a[0].name.localeCompare(b[0].name));
+ box.replaceChildren(...on.slice(0,25).map(([s,d])=>row(s,center?`${d<10?d.toFixed(1):Math.round(d)} km · ${s.name}`:s.name)));
+ if(center)box.prepend(el('p',`Nearest to ${center.name}, straight-line distance`,'note'));
+ if(on.length>25)box.append(el('p',center?'Showing the nearest 25.':'Showing 25. Type more to narrow it down.','note'))}
+function setCenter(p){typed.q++;if(trip)clearTrip();center=p;centerMark&&centerMark.remove();centerMark=null;$('qsug').replaceChildren();$('near').disabled=false;popup&&popup.remove();
+ if(p){$('q').value=p.name;centerMark=new maplibregl.Marker({color:'#00102a'}).setLngLat([p.lng,p.lat]).addTo(map);
+  const b=new maplibregl.LngLatBounds().extend([p.lng,p.lat]);shown().list.map(s=>[s,km(p,s)]).sort((a,b)=>a[1]-b[1]).slice(0,8).forEach(([s])=>b.extend([s.lng,s.lat]));
+  const wide=innerWidth>=600;map.fitBounds(b,{maxZoom:14,padding:wide?{left:370,right:70,top:60,bottom:60}:{left:30,right:30,top:innerHeight*.52+30,bottom:70}})}
+ else $('q').value='';draw();$('results').scrollTop=0}
+async function nearby(s,box){box.replaceChildren(el('p','Looking for places…','note'));
+ try{const all=await api(`api/v1/stations/${s.id}/nearby`);if(!all.length){box.replaceChildren(el('p','OpenStreetMap lists no food, shops or toilets within 1 km.','note'));return}
+  const out=[];for(const g of['Food','Toilets','Shops','Cash','Health','Stay','See']){const in_=all.filter(n=>n.group===g);if(!in_.length)continue;const u=el('ul');
+   in_.forEach(n=>{const a=el('a',n.name||n.kind);a.href=`https://www.openstreetmap.org/?mlat=${n.lat}&mlon=${n.lng}#map=18/${n.lat}/${n.lng}`;a.target='_blank';a.rel='noopener';const li=el('li');li.append(a,` ${n.metres} m`+(n.openingHours?` · hours: ${n.openingHours}`:''));u.append(li)});out.push(el('h2',g),u)}
+  out.push(el('p','Within 1 km in a straight line, from OpenStreetMap. Some places may be missing.','note'));box.replaceChildren(...out);if(popupId===s.id)focusOn(s)}
+ catch(e){box.replaceChildren(el('p',e.message,'note'))}}
+function drawStops(list){
+ const box=$('stops');if(!trip){box.replaceChildren();$('gap').textContent='';return}
+ const on=list.map(s=>[s,trip.at[s.id]]).sort((a,b)=>a[1].alongKm-b[1].alongKm);
+ let last=0,gap=0,from=0;for(const k of[...on.filter(([s])=>statusOf(s)!=='INOPERATIVE').map(x=>x[1].alongKm),trip.km]){if(k-last>gap){gap=k-last;from=last}last=k}
+ $('gap').textContent=on.length?`${on.length} chargers match your filters. Longest stretch without one: about ${Math.round(gap)} km, starting ${Math.round(from)} km into the trip.`:'No charger on this route matches your filters.';
+ box.replaceChildren(...on.map(([s,t])=>row(s,`${Math.round(t.alongKm)} km · ${s.name}`,extraText(t))))}
+function open(at,node,id=null){if(popup)popup.remove();const p=new maplibregl.Popup({maxWidth:'290px',anchor:small()&&id?'top':undefined}).setLngLat(at).setDOMContent(node).addTo(map);popup=p;popupId=id;p.on('close',()=>{if(popup===p){popup=null;popupId=null}})}
+map.on('load',()=>{map.addSource('s',{type:'geojson',data:{type:'FeatureCollection',features:[]}});
+ map.addSource('route',{type:'geojson',data:{type:'FeatureCollection',features:[]}});map.addLayer({id:'route',type:'line',source:'route',layout:{'line-join':'round','line-cap':'round'},paint:{'line-color':'#2563eb','line-width':5,'line-opacity':.75}});
+ map.addLayer({id:'s',type:'circle',source:'s',paint:{'circle-color':['get','color'],'circle-stroke-color':['get','ring'],'circle-stroke-width':['interpolate',['linear'],['zoom'],6,1.5,12,3],'circle-radius':['interpolate',['linear'],['zoom'],6,4.5,12,9]}});draw();window.READY=true});
+map.on('mousemove',e=>{if(map.getLayer('s'))map.getCanvas().style.cursor=map.queryRenderedFeatures(e.point,{layers:['s']}).length?'pointer':''});
+map.on('click',e=>{if(!map.getLayer('s'))return;const r=8,hit=map.queryRenderedFeatures([[e.point.x-r,e.point.y-r],[e.point.x+r,e.point.y+r]],{layers:['s']})[0];
+ if(hit){const s=byId[hit.properties.id];open([s.lng,s.lat],details(s),s.id);return}
+ const d=el('div','','pop');d.append(tripButtons(`${e.lngLat.lat.toFixed(4)}, ${e.lngLat.lng.toFixed(4)}`,e.lngLat.lat,e.lngLat.lng),el('b','Add a station here'),el('p','Fill in the brand and name, then paste this line into data/manual-stations.csv:'),el('code',`BRAND,NAME,${e.lngLat.lat.toFixed(6)},${e.lngLat.lng.toFixed(6)},,${new Date().toLocaleDateString('en-CA')},`));open(e.lngLat,d)});
+async function refreshLive(){
+ if(EMBEDDED||document.hidden)return;
+ try{const r=await fetch('api/v1/live');if(!r.ok)throw 0;live=await r.json();
+  const fresh=Object.keys(live).filter(id=>byId[id]&&statusOf(byId[id])!=='UNKNOWN').length,total=Object.keys(live).length;
+  $('livenote').textContent=fresh?`Live status for ${fresh} VOLT Charge locations. Others do not provide it.`:total?'VOLT Charge live status is not reachable right now.':''}
+ catch{$('livenote').textContent='Live status is not reachable right now.'}
+ $('freebox').hidden=!Object.keys(live).length;draw();
+ if(popupId&&popup)popup.setDOMContent(details(byId[popupId]))}
+async function start(){
+ try{S=(EMBEDDED||await fetch('api/v1/stations').then(r=>{if(!r.ok)throw 0;return r.json()})).stations}
+ catch{$('count').textContent='The station list could not be loaded. Check that the server is running.';return}
+ byId=Object.fromEntries(S.map(s=>[s.id,s]));
+ const n={};S.forEach(s=>{const g=group(s.operator);n[g]=(n[g]||0)+1});on=new Set(Object.keys(n));
+ Object.entries(n).sort((a,b)=>b[1]-a[1]).forEach(([g,c])=>{const l=el('label','','check'),x=el('input'),i=el('i');x.type='checkbox';x.checked=true;i.style.background=color(g);x.onchange=()=>{x.checked?on.add(g):on.delete(g);draw()};l.append(x,i,el('span',g),el('b',c));$('ops').append(l)});
+ [...new Set(S.flatMap(s=>s.plugs))].sort().forEach(p=>$('plug').append(el('option',p)));
+ if(EMBEDDED)$('livenote').textContent='Offline copy: no live status.';
+ draw();await refreshLive();window.STARTED=true;setInterval(refreshLive,60000);document.addEventListener('visibilitychange',refreshLive)}
+if(EMBEDDED)$('trip').hidden=true;
+for(const k of['from','to']){$(k).oninput=()=>suggest(k,$(k).value);$(k).onkeydown=e=>{if(e.key!=='Enter')return;const b=$(k+'sug').querySelector('button');b?b.click():ends[k]&&plan()}}
+$('go').onclick=plan;$('clear').onclick=clearTrip;$('extra').onchange=()=>{if(trip)plan()};
+$('here').onclick=()=>{$('tripmsg').textContent='Finding your location…';navigator.geolocation.getCurrentPosition(p=>{typed.from++;setEnd('from',{name:'My location',lat:p.coords.latitude,lng:p.coords.longitude})},()=>{$('tripmsg').textContent='Your location is not available. Type a place or click the map.'},{timeout:10000,enableHighAccuracy:true})};
+$('q').oninput=()=>{if(trip)clearTrip();if(center){center=null;centerMark&&centerMark.remove();centerMark=null}draw();suggest('q',$('q').value)};
+$('q').onkeydown=e=>{if(e.key==='Enter'){const b=$('qsug').querySelector('button');b&&b.click()}};$('allbtn').onclick=()=>{setCenter(null);map.easeTo({center:[80.7,7.8],zoom:6.8})};
+$('near').onclick=()=>{$('near').disabled=true;navigator.geolocation.getCurrentPosition(p=>setCenter({name:'My location',lat:p.coords.latitude,lng:p.coords.longitude}),()=>{$('near').disabled=false;$('qsug').replaceChildren(el('p','Your location is not available. Type a town or place instead.','note'))},{timeout:10000,enableHighAccuracy:true})};
+['plug','cur','kw','free'].forEach(i=>$(i).onchange=draw);start();
+</script></body></html>

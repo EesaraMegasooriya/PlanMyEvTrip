@@ -1,0 +1,243 @@
+[
+ {
+  "id": "byd-atto1",
+  "make": "BYD",
+  "model": "Atto 1",
+  "market": "",
+  "plugs": [
+   "CCS2",
+   "Type 2"
+  ],
+  "source": "Australian listing",
+  "url": "https://www.carexpert.com.au/byd/atto-1/premium/features-and-specs",
+  "note": ""
+ },
+ {
+  "id": "byd-atto2",
+  "make": "BYD",
+  "model": "Atto 2",
+  "market": "",
+  "plugs": [
+   "CCS2",
+   "Type 2"
+  ],
+  "source": "BYD Singapore spec sheet",
+  "url": "https://www.byd.com/content/dam/byd-site/sg/2025-atto-2/BYD_ATTO_2_SPEC_SHEET.pdf",
+  "note": ""
+ },
+ {
+  "id": "byd-atto3",
+  "make": "BYD",
+  "model": "Atto 3",
+  "market": "",
+  "plugs": [
+   "CCS2",
+   "Type 2"
+  ],
+  "source": "Sri Lankan dealer brochure",
+  "url": "https://www.johnkeellscgauto.com/wp-content/uploads/2026/03/ATTO-3-4Page-BYD-Brochure-v5.pdf",
+  "note": ""
+ },
+ {
+  "id": "byd-dolphin",
+  "make": "BYD",
+  "model": "Dolphin",
+  "market": "",
+  "plugs": [
+   "CCS2",
+   "Type 2"
+  ],
+  "source": "Sri Lankan dealer brochure",
+  "url": "https://www.johnkeellscgauto.com/wp-content/uploads/2026/03/Dolphin-4Page-BYD-Brochure-V5.pdf",
+  "note": ""
+ },
+ {
+  "id": "byd-seal",
+  "make": "BYD",
+  "model": "Seal",
+  "market": "",
+  "plugs": [
+   "CCS2",
+   "Type 2"
+  ],
+  "source": "Sri Lankan dealer brochure",
+  "url": "https://www.johnkeellscgauto.com/wp-content/uploads/2026/03/Seal-V5.pdf",
+  "note": ""
+ },
+ {
+  "id": "byd-sealion6",
+  "make": "BYD",
+  "model": "Sealion 6 (plug-in hybrid)",
+  "market": "",
+  "plugs": [
+   "CCS2",
+   "Type 2"
+  ],
+  "source": "BYD Kenya spec sheet",
+  "url": "https://www.byd.com/material/byd-site/ke/product/sealion-6/BYD%20Sealion%206%20DMi%20Specifications%20%20-%20KE.pdf",
+  "note": "Plug-in hybrids charge slowly, even at a fast charger."
+ },
+ {
+  "id": "byd-sealion7",
+  "make": "BYD",
+  "model": "Sealion 7",
+  "market": "",
+  "plugs": [
+   "CCS2",
+   "Type 2"
+  ],
+  "source": "BYD Australia brochure",
+  "url": "https://bydautomotive.com.au/brochures/BYD-SEALION-7-2026.pdf",
+  "note": ""
+ },
+ {
+  "id": "deepal-s07",
+  "make": "Deepal",
+  "model": "S07",
+  "market": "",
+  "plugs": [
+   "CCS2",
+   "Type 2"
+  ],
+  "source": "Australian EV Association fact sheet",
+  "url": "https://aeva.asn.au/files/3794",
+  "note": ""
+ },
+ {
+  "id": "mg4",
+  "make": "MG",
+  "model": "MG4",
+  "market": "",
+  "plugs": [
+   "CCS2",
+   "Type 2"
+  ],
+  "source": "Australian EV Association fact sheet",
+  "url": "https://aeva.asn.au/files/2370",
+  "note": ""
+ },
+ {
+  "id": "mg-zs",
+  "make": "MG",
+  "model": "ZS EV",
+  "market": "",
+  "plugs": [
+   "CCS2",
+   "Type 2"
+  ],
+  "source": "Australian EV Association fact sheet",
+  "url": "https://aeva.asn.au/files/679",
+  "note": ""
+ },
+ {
+  "id": "perodua-qve",
+  "make": "Perodua",
+  "model": "QV-E",
+  "market": "",
+  "plugs": [
+   "CCS2",
+   "Type 2"
+  ],
+  "source": "Malaysian listing",
+  "url": "https://www.carbase.my/perodua/qv-e/p01a/fwd-with-battery-2026",
+  "note": ""
+ },
+ {
+  "id": "leaf-1",
+  "make": "Nissan",
+  "model": "Leaf, 2011 to 2017",
+  "market": "",
+  "plugs": [
+   "CHAdeMO",
+   "Type 1"
+  ],
+  "source": "Australian EV Association fact sheet",
+  "url": "https://aeva.asn.au/files/984",
+  "note": "The fast-charging socket was optional on some early cars."
+ },
+ {
+  "id": "leaf-2-jp",
+  "make": "Nissan",
+  "model": "Leaf, 2017 to 2025",
+  "market": "Japanese import",
+  "plugs": [
+   "CHAdeMO",
+   "Type 1"
+  ],
+  "source": "Australian EV Association fact sheet",
+  "url": "https://aeva.asn.au/files/218",
+  "note": ""
+ },
+ {
+  "id": "leaf-2-uk",
+  "make": "Nissan",
+  "model": "Leaf, 2018 to 2025",
+  "market": "UK import",
+  "plugs": [
+   "CHAdeMO",
+   "Type 2"
+  ],
+  "source": "Zapmap charging guide",
+  "url": "https://www.zap-map.com/ev-guides/model-charging/Nissan-Leaf",
+  "note": ""
+ },
+ {
+  "id": "leaf-3-jp",
+  "make": "Nissan",
+  "model": "Leaf, 2026 model",
+  "market": "Japanese import",
+  "plugs": [
+   "CHAdeMO",
+   "Type 1"
+  ],
+  "source": "Japanese comparison table",
+  "url": "https://ev-charge-enechange.jp/articles/nissan-leaf2025/",
+  "note": ""
+ },
+ {
+  "id": "sakura",
+  "make": "Nissan",
+  "model": "Sakura",
+  "market": "Japanese import",
+  "plugs": [
+   "CHAdeMO",
+   "Type 1"
+  ],
+  "source": "Japanese comparison table",
+  "url": "https://ev-charge-enechange.jp/articles/nissan-sakura/",
+  "note": ""
+ },
+ {
+  "id": "imiev",
+  "make": "Mitsubishi",
+  "model": "i-MiEV",
+  "market": "Japanese import",
+  "plugs": [
+   "CHAdeMO",
+   "Type 1"
+  ],
+  "source": "Wikipedia",
+  "url": "https://en.wikipedia.org/wiki/Mitsubishi_i-MiEV",
+  "note": "The fast-charging socket was optional."
+ },
+ {
+  "id": "baw-e7",
+  "make": "BAW",
+  "model": "E7",
+  "market": "",
+  "plugs": [],
+  "source": "",
+  "url": "",
+  "note": "The sources we found do not agree on its socket."
+ },
+ {
+  "id": "wuling-binguo",
+  "make": "Wuling",
+  "model": "Binguo EV",
+  "market": "",
+  "plugs": [],
+  "source": "",
+  "url": "",
+  "note": "We could not confirm the socket on cars sold here."
+ }
+]
