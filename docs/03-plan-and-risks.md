@@ -41,7 +41,7 @@ The operator lists come from public pages whose robots files, where present, all
 | Lanka EV Plus updates | Its terms forbid scraping, so the app is not queried | Ask them, or by hand |
 | eMotion (about 30) | Terms forbid reuse without written consent | Ask them |
 | VEDRIVE at Nilaveli Beach Hotel, W15 Lake Gregory and W15 Ambuluwawa | Confirmed sites, but no reliable coordinates | By hand |
-| REcharge LK updates | The live link exposes private account data, so it is not downloaded again | Ask them, after they fix it |
+| REcharge LK updates | Not downloaded automatically | Ask them for a proper feed |
 | LECO beyond 3 sites | Website was unreachable; its eMotion-run chargers fall under eMotion's terms | By hand, or ask them |
 | ChargeLK, ChargeUP and others | No public list found | By hand, or ask them |
 
@@ -71,10 +71,12 @@ More sources mostly add coverage. Accuracy comes from agreement and checking, so
 | Live status | Done for VOLT Charge (110 locations). No other source gives a usable live feed |
 | **Main feature:** find chargers near a place, with live status and places nearby | Done |
 | Extra feature: chargers along a trip | Done with free OpenStreetMap services. Google Maps is not used |
-| Charging stops chosen for your car's range | Next; needs the car's model, year and import market |
+| Charging stops chosen for your car's range | Next; drivers can now choose their car and enter its range |
 | Database, admin and review screens | Not started. Files are enough for one user |
 
 The VOLT Charge feed needs no login, but it is the one its own website uses and is not offered as a public API. Its browser rules allow only that website, so our server makes the call. Ask VOLT Charge for permission, and get it before any public use.
+
+The page is a React and Vite app designed for phones first: Find, Trip (marked "Testing") and My car. Drivers choose their car, and only chargers that fit, may fit, or need an adapter are shown.
 
 ## Phases (original full plan)
 

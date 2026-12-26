@@ -1,9 +1,17 @@
 server:
-  address: 127.0.0.1   # private project: only this computer can open it
+  address: ${APP_ADDRESS:127.0.0.1}   # only this computer can open it; "./start.sh --phone" changes that for one run
   port: 8080
+  compression: { enabled: true, mime-types: "application/json,text/html,text/css,text/javascript,application/javascript" }
+  servlet.session:
+    timeout: 30d
+    cookie: { name: planmyevtrip, http-only: true, same-site: lax, max-age: 30d, secure: "${APP_HTTPS:false}" }
 app:
+  login: ${APP_LOGIN:on}               # "off" only for the owner's own computer (start.sh)
+  owner: ${APP_OWNER:owner}
+  url: ${APP_URL:http://localhost:8080}
+  state-dir: ${APP_STATE_DIR:../data/state}   # accounts and activity
   data-dir: ${APP_DATA_DIR:../data}
-  web-dir: ${APP_WEB_DIR:../web}
+  web-dir: ${APP_WEB_DIR:../frontend/dist}
   # Free public OpenStreetMap services, no key. Each can be replaced by a copy running on this computer.
   routing-url: ${APP_ROUTING_URL:https://routing.openstreetmap.de/routed-car}
   places-url: ${APP_PLACES_URL:https://photon.komoot.io}
@@ -12,3 +20,6 @@ management:
   endpoints.web.exposure.include: health
 spring:
   application.name: planmyevtrip
+  datasource: { url: "jdbc:h2:file:${app.state-dir}/accounts", username: sa, password: "" }   # a file only the app can reach
+  sql.init.mode: always
+  session.jdbc.initialize-schema: always

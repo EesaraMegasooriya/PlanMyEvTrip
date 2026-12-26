@@ -4,9 +4,9 @@
   python3 tools/build_stations.py             rebuild from the saved copies in data/raw
   python3 tools/build_stations.py --refresh   first download fresh copies of the operators' public pages
 
-Writes data/stations.json (used by the server), data/stations.csv, data/stations.geojson and map.html. Standard library only.
+Writes data/stations.json (used by the server), data/stations.csv and data/stations.geojson. Standard library only.
 """
-import base64, csv, glob, hashlib, html, json, math, re, sys, urllib.request
+import csv, glob, hashlib, html, json, math, re, sys, urllib.request
 from collections import Counter
 from datetime import datetime, timezone
 from pathlib import Path
@@ -197,7 +197,7 @@ def osm():
 
 
 def recharge():
-    # Location fields only. Not part of --refresh: the live link also returns owners' private account data.
+    # One saved copy with location fields only. Never fetch it automatically.
     data = json.loads((OPS / "recharge-locations.json").read_text())
     return [rec("REcharge LK website", "REcharge LK", s["locationName"], s["lat"], s["lng"], s["fullAddress"], data["fetched"])
             for s in data["stations"]]
@@ -318,10 +318,6 @@ def main():
          "properties": {k: p[k] for k in ("operator", "name", "address", "level")} | {"sources": "; ".join(p["sources"])}}
         for p in places]}
     (ROOT / "data/stations.geojson").write_text(json.dumps(geo, ensure_ascii=False, indent=1))
-    page = (ROOT / "web/index.html").read_text()
-    for name, kind in (("logo.webp", "webp"), ("icon.png", "png")):  # the offline copy is a single file
-        page = page.replace(f'"{name}"', f'"data:image/{kind};base64,{base64.b64encode((ROOT / "web" / name).read_bytes()).decode()}"')
-    (ROOT / "map.html").write_text(page.replace("/*DATA*/null", json.dumps(out, ensure_ascii=False).replace("<", "\\u003c")))
     print("Records by source:", dict(Counter(r["source"] for r in ok)))
     print("Locations:", len(places))
     print("By operator:", dict(Counter(p["operator"] or "Unknown" for p in places).most_common(12)))

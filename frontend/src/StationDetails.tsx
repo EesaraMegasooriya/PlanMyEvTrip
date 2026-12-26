@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import Icon from './Icon';
-import { api, brandOf, directionsUrl, fitOf, STATUS, statusOf, type Car, type LiveMap, type Spot, type Station } from './lib';
+import { Loader } from './Logo';
+import { api, brandOf, track, directionsUrl, placeUrl, fitOf, STATUS, statusOf, type Car, type LiveMap, type Spot, type Station } from './lib';
 import { Status } from './StationRow';
 
 type Nearby = { group: string; name: string; kind: string; metres: number; lat: number; lng: number; openingHours: string };
@@ -27,6 +28,7 @@ export default function StationDetails({ s, live, car, onCar, onTrip }: {
       return true;
     });
   async function load() {
+    track('nearby', s.id);
     setNear({ state: 'loading', list: [], error: '' });
     try { setNear({ state: 'done', list: await api<Nearby[]>(`/stations/${s.id}/nearby`), error: '' }); }
     catch (e) { setNear({ state: 'idle', list: [], error: (e as Error).message }); }
@@ -37,9 +39,10 @@ export default function StationDetails({ s, live, car, onCar, onTrip }: {
       <p className="statusline"><Status value={st} />{st && l?.checkedAt && <small> Checked at {new Date(l.checkedAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</small>}
         {!st && <small> This brand does not share it</small>}</p>
       <div className="acts">
-        <a className="btn main" href={directionsUrl(s)} target="_blank" rel="noopener"><Icon name="arrow" />Directions</a>
+        <a className="btn main" href={directionsUrl(s)} target="_blank" rel="noopener" onClick={() => track('directions', s.id)}><Icon name="arrow" />Directions</a>
         <button type="button" className="btn" onClick={load} disabled={near.state === 'loading'}>{near.state === 'loading' ? 'Looking…' : 'Places nearby'}</button>
       </div>
+      {near.state === 'loading' && <Loader text="Looking for food, toilets and shops…" />}
       {near.error && <p className="error" role="alert">{near.error}</p>}
       {f ? (
         <p className={'fitbox ' + f.fit}>{f.fit === 'yes' ? `Fits your ${car!.name} with ${f.plugs.join(' or ')}.` : f.fit === 'adapter' ? `${f.how} for your ${car!.name}.`
@@ -53,7 +56,7 @@ export default function StationDetails({ s, live, car, onCar, onTrip }: {
             const list = near.list.filter(n => n.group === g);
             return list.length > 0 && (
               <div key={g}><h4>{g}</h4><ul>{list.map((n, i) => (
-                <li key={i}><a href={`https://www.openstreetmap.org/?mlat=${n.lat}&mlon=${n.lng}#map=18/${n.lat}/${n.lng}`} target="_blank" rel="noopener">{n.name || (n.kind === 'atm' ? 'Cash machine' : 'Public toilets')}</a> {n.metres} m
+                <li key={i}><a href={placeUrl(n)} target="_blank" rel="noopener">{n.name || (n.kind === 'atm' ? 'Cash machine' : 'Public toilets')}</a> {n.metres} m
                   {n.openingHours && <small> Hours: {n.openingHours}</small>}</li>))}</ul></div>
             );
           })}

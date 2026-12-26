@@ -1,8 +1,11 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import About, { Credit } from './About';
+import { People, SEEN, type Me } from './Account';
 import CarView from './CarView';
 import FiltersView from './FiltersView';
 import Icon from './Icon';
-import { api, filterCount, filterStations, km, kmText, loadCar, locate, NO_FILTERS, saveCar, statusOf, type Car, type Filters, type LiveMap, type Spot, type Station, type Trip } from './lib';
+import { api, filterCount, filterStations, km, kmText, loadCar, locate, NO_FILTERS, saveCar, statusOf, track, type Car, type Filters, type LiveMap, type Spot, type Station, type Trip } from './lib';
+import { Loader, Splash } from './Logo';
 import MapView, { SRI_LANKA, type Focus } from './MapView';
 import Sheet, { sheetHeight, TABS, type Snap } from './Sheet';
 import SpotInput from './SpotInput';
@@ -12,9 +15,10 @@ import TripView, { type TripState } from './TripView';
 
 const readRoute = () => { const [view = '', id = ''] = location.hash.replace(/^#\/?/, '').split('/'); return { view, id }; };
 const go = (path: string) => { location.hash = '#/' + path; };
+const LOCATING = 'Finding your location…';
 const WIDE = '(min-width: 860px)';
 
-export default function App() {
+export default function App({ me }: { me: Me }) {
   const [route, setRoute] = useState(readRoute);
   const [size, setSize] = useState({ h: innerHeight, phone: !matchMedia(WIDE).matches });
   const [stations, setStations] = useState<Station[]>([]);
@@ -29,6 +33,7 @@ export default function App() {
   const [snap, setSnap] = useState<Snap>('half');
   const [bounds, setBounds] = useState<{ west: number; east: number; south: number; north: number } | null>(null);
   const [trip, setTripState] = useState<TripState>({ from: null, to: null, extra: 10, trip: null, busy: false, error: '' });
+  const [intro, setIntro] = useState(true);
   const planning = useRef(0);
 
   useEffect(() => {
@@ -42,6 +47,7 @@ export default function App() {
     api<{ stations: Station[] }>('/stations').then(d => { setStations(d.stations); setLoadState('ready'); }, e => setLoadState(e.message));
   }, []);
   useEffect(load, [load]);
+  useEffect(() => { const t = setTimeout(() => setIntro(false), 1300); return () => clearTimeout(t); }, []); // long enough for the logo to finish moving
   useEffect(() => {
     const refresh = () => {
       if (document.hidden) return;
@@ -53,13 +59,16 @@ export default function App() {
     return () => { clearInterval(t); document.removeEventListener('visibilitychange', refresh); };
   }, []);
 
+  useEffect(() => { track('visit'); }, []);
+  useEffect(() => { if (route.view === 'station') track('open', route.id); }, [route.view, route.id]);
+
   const byId = useMemo(() => new Map(stations.map(s => [s.id, s])), [stations]);
   const { list, hidden } = useMemo(() => filterStations(stations, filters, car, live), [stations, filters, car, live]);
   const { view } = route;
   const selected = view === 'station' ? byId.get(route.id) ?? null : null;
   const spot = view === 'spot' ? (([lat = NaN, lng = NaN]) => (Number.isFinite(lat) && Number.isFinite(lng) ? { lat, lng } : null))(route.id.split(',').map(Number)) : null;
   const onTrip = view === 'trip' || (!!trip.trip && !!selected && trip.trip.stops.some(x => x.id === selected.id));
-  const tall = view === 'trip' || view === 'car' || view === 'filters';
+  const tall = view === 'trip' || view === 'car' || view === 'filters' || view === 'people' || view === 'about';
   const onMap = useMemo(() => {
     if (!onTrip || !trip.trip) return list;
     const ids = new Set(trip.trip.stops.map(x => x.id));
@@ -77,7 +86,7 @@ export default function App() {
   }, []);
 
   // Each screen opens at a useful height on phones.
-  useEffect(() => { setSnap(view === 'car' || view === 'filters' || (view === 'trip' && !trip.trip) ? 'full' : 'half'); setNotice(''); }, [view, route.id]);
+  useEffect(() => { setSnap(view === 'car' || view === 'filters' || view === 'people' || view === 'about' || (view === 'trip' && !trip.trip) ? 'full' : 'half'); setNotice(''); }, [view, route.id]);
   useEffect(() => {
     if (selected) setFocus({ points: [[selected.lng, selected.lat]], maxZoom: 14.5 });
   }, [selected]);
@@ -96,6 +105,7 @@ export default function App() {
     setTripState(o => ({ ...o, busy: true, error: '', trip: null }));
     try {
       const at = (p: Spot) => ({ lat: p.lat, lng: p.lng });
+      track('trip');
       const t = await api<Trip>('/trip', { from: at(from), to: at(to), maxExtraMinutes: extra });
       if (n !== planning.current) return;
       setTripState(o => ({ ...o, busy: false, trip: t }));
@@ -123,11 +133,14 @@ export default function App() {
     : view === 'trip' ? <h1>Plan a trip <em className="badge">Testing</em></h1>
     : view === 'car' ? <h1>My car</h1>
     : view === 'filters' ? <h1>Filters</h1>
+    : view === 'people' ? <h1>People and activity</h1>
+    : view === 'about' ? <h1>About PlanMyEvTrip</h1>
     : <h1 aria-live="polite">{loadState === 'loading' ? 'Loading chargers…' : loadState !== 'ready' ? 'Chargers could not be loaded'
       : center ? `Nearest to ${center.name}` : `${area.length} charger${area.length === 1 ? '' : 's'} in this area`}</h1>;
 
   return (
     <div className="app">
+      <Splash leaving={!intro && loadState !== 'loading'} />
       <MapView stations={onMap} live={live} car={car} selected={selected} center={view === '' || view === 'station' ? center : spot ? { name: '', ...spot } : null}
         line={onTrip && trip.trip ? trip.trip.line : null} ends={onTrip ? [trip.from, trip.to] : [null, null]} focus={focus} padding={padding}
         onSelect={id => go('station/' + id)} onView={setBounds}
@@ -136,42 +149,46 @@ export default function App() {
       <div className="side">
         <header className="brand"><img src="/logo.webp" alt="PlanMyEvTrip" width="760" height="195" /></header>
         <nav className="tabs" aria-label="Main">
-          {([['', 'Find', 'bolt'], ['trip', 'Trip', 'route'], ['car', 'My car', 'car']] as const).map(([v, text, icon]) => (
+          {([['', 'Find', 'bolt'], ['trip', 'Trip', 'route'], ['car', 'My car', 'car'], ...(me.owner ? [['people', 'People', 'people'] as const] : [])] as const).map(([v, text, icon]) => (
             <a key={v} href={'#/' + v} aria-current={view === v || (v === '' && ['station', 'spot', 'filters'].includes(view)) ? 'page' : undefined}><Icon name={icon} /><span>{text}</span>{v === 'trip' && <em className="badge">Testing</em>}</a>))}
         </nav>
         {!tall && <div className="searchbar">
-          <SpotInput big label="Find chargers near…" value={center?.name ?? ''} stations={stations} onSpot={near} onStation={s => go('station/' + s.id)} onClear={() => setCenter(null)}>
-            <button type="button" className="plain" aria-label="Chargers near me" onClick={() => { setNotice('Finding your location…'); locate().then(near, e => setNotice(e.message)); }}><Icon name="here" /></button>
+          <SpotInput big label="Find chargers near…" value={center?.name ?? ''} stations={stations} onSpot={p => { track('search'); near(p); }} onStation={s => go('station/' + s.id)} onClear={() => setCenter(null)}>
+            <button type="button" className="plain" aria-label="Chargers near me" onClick={() => { setNotice(LOCATING); track('near-me'); locate().then(near, e => setNotice(e.message)); }}><Icon name="here" /></button>
           </SpotInput>
           <div className="chips">
+            <a className={'chip' + (n ? ' on' : '')} href="#/filters" aria-label={`Filters${n ? `, ${n} on` : ''}`}><Icon name="filter" />{n || ''}<span className="wide">Filters</span></a>
             <a className={'chip' + (car ? ' on' : '')} href="#/car"><Icon name="car" />{car ? `Fits my ${car.name}` : 'Choose my car'}</a>
             <button type="button" className={'chip' + (filters.availableOnly ? ' on' : '')} aria-pressed={filters.availableOnly} onClick={() => setFilters({ ...filters, availableOnly: !filters.availableOnly })}>Available now</button>
             <button type="button" className={'chip' + (filters.current === 'DC' ? ' on' : '')} aria-pressed={filters.current === 'DC'} onClick={() => setFilters({ ...filters, current: filters.current === 'DC' ? '' : 'DC' })}>Fast</button>
-            <a className={'chip' + (n ? ' on' : '')} href="#/filters"><Icon name="filter" />Filters{n ? ` (${n})` : ''}</a>
           </div>
         </div>}
         <Sheet snap={snap} setSnap={setSnap} vh={size.h} tall={tall} phone={size.phone} viewKey={view + route.id + (center?.name ?? '')}
-          head={<>{(view === 'station' || view === 'spot' || view === 'filters') && <button type="button" className="plain" aria-label="Back" onClick={back}><Icon name="back" /></button>}{head}</>}>
-          {loadState !== 'ready' && loadState !== 'loading' && view !== 'car' ? <div className="form"><p className="error" role="alert">{loadState}</p><button type="button" className="btn main" onClick={load}>Try again</button></div>
+          head={<>{(view === 'station' || view === 'spot' || view === 'filters' || view === 'about') && <button type="button" className="plain" aria-label="Back" onClick={back}><Icon name="back" /></button>}{head}</>}>
+          {loadState !== 'ready' && loadState !== 'loading' && view !== 'car' && view !== 'about' ? <div className="form"><p className="error" role="alert">{loadState}</p><button type="button" className="btn main" onClick={load}>Try again</button></div>
           : view === 'station' ? (selected ? <StationDetails key={selected.id} s={selected} live={live} car={car} onCar={() => go('car')} onTrip={tripEnd} /> : loadState === 'ready' && <p className="pad">This charger is no longer in the list.</p>)
           : view === 'spot' && spot ? <div className="form">
               <div className="acts"><button type="button" className="btn main" onClick={() => near({ name: 'chosen point', ...spot })}>Chargers near here</button></div>
               <div className="acts"><button type="button" className="btn" onClick={() => tripEnd('from', { name: route.id, ...spot })}>Start a trip here</button><button type="button" className="btn" onClick={() => tripEnd('to', { name: route.id, ...spot })}>Plan a trip to here</button></div>
-              <h3>Add a missing charger</h3><p className="muted">Fill in the brand and name, then paste this line into data/manual-stations.csv:</p>
-              <code>BRAND,NAME,{spot.lat},{spot.lng},,{new Date().toLocaleDateString('en-CA')},</code></div>
+              {(me.owner || !me.login) && <><h3>Add a missing charger</h3><p className="muted">Fill in the brand and name, then paste this line into data/manual-stations.csv:</p>
+              <code>BRAND,NAME,{spot.lat},{spot.lng},,{new Date().toLocaleDateString('en-CA')},</code></>}</div>
           : view === 'trip' ? <TripView t={trip} set={setTrip} plan={plan} stations={stations} matching={list} live={live} car={car} onOpen={id => go('station/' + id)}
               onLocate={() => locate().then(p => setTrip({ from: p, trip: null, error: '' }), e => setTrip({ error: e.message }))} />
-          : view === 'car' ? <CarView car={car} onSave={c => { setCar(c); saveCar(c); if (c) go(''); }} />
+          : view === 'people' && me.owner ? <People stations={byId} />
+          : view === 'about' ? <About count={stations.length} tracked={me.login} />
+          : view === 'car' ? <><CarView car={car} onSave={c => { setCar(c); saveCar(c); if (c) go(''); }} />{me.login && <div className="form"><h3>Account</h3><p>Signed in as <b>{me.username}</b>.</p><p className="muted">{SEEN}</p><div className="acts"><button type="button" className="btn" onClick={() => api('/auth/logout', {}).finally(() => { location.hash = '#/'; dispatchEvent(new Event('signed-out')); })}>Sign out</button></div></div>}<div className="form"><p><a href="#/about">About PlanMyEvTrip</a></p></div></>
           : view === 'filters' ? <FiltersView f={filters} set={setFilters} all={stations} car={car} count={list.length} hidden={hidden} onDone={() => go('')} />
           : <div className="find">
-              {notice && <p className="pad" role="status">{notice}</p>}
+              {notice && (notice === LOCATING ? <Loader small text={notice} /> : <p className="pad" role="status">{notice}</p>)}
               <p className="pad muted">{center ? 'Straight-line distances. ' : ''}{liveCount ? `Live status covers ${liveCount} VOLT Charge locations. Other brands do not share it.` : liveDown || Object.keys(live).length ? 'Live status is not reachable right now.' : ''}</p>
+              <p className="pad legend" aria-label="Map colours"><i className="AVAILABLE" />Available <i className="CHARGING" />In use <i className="INOPERATIVE" />Offline <i />No live status</p>
               <ul className="rows">{area.slice(0, 30).map(({ s, d }) => <StationRow key={s.id} s={s} live={live} car={car} lead={center ? kmText(d) : ''} onOpen={() => go('station/' + s.id)} />)}</ul>
               {area.length > 30 && <p className="pad muted">Showing 30. Zoom in or search for a town to see the rest.</p>}
               {loadState === 'ready' && !area.length && <div className="pad"><p>No charger here matches.</p>
                 <button type="button" className="btn" onClick={() => { setFilters(NO_FILTERS); setCenter(null); setFocus({ ...SRI_LANKA }); }}>Clear filters and show all of Sri Lanka</button></div>}
               {hidden > 0 && <p className="pad muted">{hidden} more places are left out because their type or power is not known.</p>}
               {center && <p className="pad"><button type="button" className="btn" onClick={() => { setCenter(null); setFocus({ ...SRI_LANKA }); }}>Show all of Sri Lanka</button></p>}
+              <p className="pad muted credit"><Credit /> · <a href="#/about">About</a></p>
             </div>}
         </Sheet>
       </div>

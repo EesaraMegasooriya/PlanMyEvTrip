@@ -27,10 +27,11 @@ public class SharedService {
         }
     }
 
-    private record Saved(JsonNode answer, Instant until) {}
+    private record Saved(byte[] body, Instant until) {}
 
     private static final Logger log = LoggerFactory.getLogger(SharedService.class);
     private static final int MAX_BYTES = 8_000_000;
+    private static final int MAX_SAVED_BYTES = 20_000_000;
     private final String name;
     private final String baseUrl;
     private final Duration gap;
@@ -38,12 +39,8 @@ public class SharedService {
     private final JsonMapper json;
     private final Clock clock;
     private final ReentrantLock turn = new ReentrantLock(true);
-    private final Map<String, Saved> saved = new LinkedHashMap<>(16, 0.75f, true) {
-        @Override
-        protected boolean removeEldestEntry(Map.Entry<String, Saved> eldest) {
-            return size() > 200;
-        }
-    };
+    private final Map<String, Saved> saved = new LinkedHashMap<>(16, 0.75f, true); // least recently used first
+    private int savedBytes;
     private long lastCallNanos;
     private boolean called;
     private boolean refused;
@@ -77,7 +74,7 @@ public class SharedService {
         try {
             Saved s = saved.get(pathAndQuery);
             if (s != null && clock.instant().isBefore(s.until())) {
-                return s.answer();
+                return json.readTree(s.body());
             }
             if (refused) {
                 throw new Unavailable(name + " refused our requests, so calls are stopped.");
@@ -88,6 +85,15 @@ public class SharedService {
             return call(pathAndQuery);
         } finally {
             turn.unlock();
+        }
+    }
+
+    private void remember(String key, byte[] body) {
+        Saved old = saved.put(key, new Saved(body, clock.instant().plus(Duration.ofDays(1))));
+        savedBytes += body.length - (old == null ? 0 : old.body().length);
+        for (var it = saved.values().iterator(); savedBytes > MAX_SAVED_BYTES && it.hasNext(); ) {
+            savedBytes -= it.next().body().length;
+            it.remove();
         }
     }
 
@@ -123,7 +129,7 @@ public class SharedService {
                 }
                 JsonNode answer = json.readTree(body);
                 if (code == 200 && !answer.has("remark")) { // Overpass reports its own time-outs in "remark"
-                    saved.put(pathAndQuery, new Saved(answer, clock.instant().plus(Duration.ofDays(1))));
+                    remember(pathAndQuery, body);
                 }
                 return answer;
             }

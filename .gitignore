@@ -1,11 +1,16 @@
 # PUCSL map: no reuse licence stated, and it contains contact details
 data/raw/pucsl-map.kml
 .env
+data/state/
 # Copies of operators' pages and everything built from them: private use only
 data/raw/operators/
 data/stations.csv
 data/stations.geojson
 map.html
+frontend/node_modules/
+frontend/dist/
 data/stations.json
 backend/target/
 __pycache__/
+.DS_Store
+deploy/planmyevtrip-release.tar.gz

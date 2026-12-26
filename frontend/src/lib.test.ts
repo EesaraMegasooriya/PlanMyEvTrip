@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest';
-import { directionsUrl, filterStations, fitOf, longestGap, NO_FILTERS, PLUGS, statusOf, type LiveMap, type Station } from './lib';
+import { directionsUrl, placeUrl, filterStations, fitOf, longestGap, NO_FILTERS, PLUGS, statusOf, type LiveMap, type Station } from './lib';
 import vehicles from './vehicles.json';
 
 const st = (id: string, plugs: string[], more: Partial<Station> = {}): Station => ({
@@ -45,11 +45,10 @@ test('longest gap', () => {
   expect(longestGap([40, 10], 100)).toEqual({ gap: 60, from: 40 });
   expect(longestGap([], 80)).toEqual({ gap: 80, from: 0 });
 });
-test('directions open the right app', () => {
-  const s = { lat: 7, lng: 80, name: 'A B' };
-  expect(directionsUrl(s, 'Android')).toBe('geo:0,0?q=7,80(A%20B)');
-  expect(directionsUrl(s, 'iPhone')).toContain('maps.apple.com');
-  expect(directionsUrl(s, 'Windows')).toContain('openstreetmap.org');
+test('directions and places open in Google Maps on every device', () => {
+  const p = { lat: 7.1, lng: 80.2 };
+  expect(directionsUrl(p)).toBe('https://www.google.com/maps/dir/?api=1&destination=7.1,80.2&travelmode=driving');
+  expect(placeUrl(p)).toBe('https://www.google.com/maps/search/?api=1&query=7.1,80.2');
 });
 test('every listed car has known plugs and a source, or neither', () => {
   const known = PLUGS.map(p => p.id);

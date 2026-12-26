@@ -1,5 +1,6 @@
 import { useId, useRef, useState } from 'react';
 import Icon from './Icon';
+import { Loader } from './Logo';
 import type { Spot, Station } from './lib';
 import { usePlaces } from './usePlaces';
 
@@ -29,7 +30,7 @@ export default function SpotInput({ label, value, stations, big, onSpot, onStati
       onKeyDown={e => { if (e.key === 'Escape') { setOpen(false); input.current?.blur(); } }}>
       {!big && <label htmlFor={id}>{label}</label>}
       <div className="field">
-        {big && <Icon name="search" />}
+        {big && <><img className="mark" src="/icon.png" alt="" width="32" height="32" /><Icon name="search" /></>}
         <input ref={input} id={id} type="text" inputMode="search" enterKeyHint="search" autoComplete="off" placeholder={big ? label : 'Town, place or charger'}
           aria-label={label} value={text ?? value} onFocus={() => { setOpen(true); onFocus?.(); }}
           onChange={e => { setText(e.target.value); setOpen(true); if (value) onClear(); }}
@@ -39,11 +40,11 @@ export default function SpotInput({ label, value, stations, big, onSpot, onStati
       </div>
       {show && (
         <div className="suggest">
-          {places.length > 0 && <h2>Chargers near</h2>}
+          {searching && <Loader small text="Searching…" />}
+          {places.length > 0 && <h2>{big ? 'Chargers near' : 'Places'}</h2>}
           {places.map((p, i) => <button type="button" key={i} onClick={() => { onSpot(p); done(); }}>{p.name}<small>{p.area}</small></button>)}
-          {chargers.length > 0 && <h2>Chargers by name</h2>}
+          {chargers.length > 0 && <h2>{big ? 'Chargers by name' : 'Chargers'}</h2>}
           {chargers.map(s => <button type="button" key={s.id} onClick={() => { onStation(s); done(); }}>{s.name}<small>{s.operator || 'Unknown brand'}</small></button>)}
-          {searching && <p>Searching…</p>}
           {error && <p>{error}</p>}
           {!searching && !error && !places.length && !chargers.length && q.length >= 3 && <p>Nothing found. Check the spelling or try a nearby town.</p>}
         </div>

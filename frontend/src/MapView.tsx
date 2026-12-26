@@ -23,7 +23,7 @@ export default function MapView(p: Props) {
 
   useEffect(() => {
     const m = new maplibregl.Map({
-      container: box.current!, style: 'https://tiles.openfreemap.org/styles/positron', center: [80.7, 7.8], zoom: 6.6, minZoom: 5.5,
+      container: box.current!, style: 'https://tiles.openfreemap.org/styles/positron', center: [80.7, 7.8], zoom: 6.6, minZoom: 4.5,
       dragRotate: false, pitchWithRotate: false, touchPitch: false,
       attributionControl: { compact: true, customAttribution: 'Stations: © OpenStreetMap contributors, Open Charge Map (CC BY 4.0), PUCSL and operator websites' },
     });

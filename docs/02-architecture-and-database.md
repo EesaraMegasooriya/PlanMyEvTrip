@@ -12,10 +12,10 @@ The first section describes what is built. Everything after it is the larger des
             |                                    |
      data/stations.json  ----------------------->|
                                                  v
-                          /api/v1/stations, /stations/{id}, /live, /sources
+                          /api/v1/stations, /live, /places, /nearby, /trip
                                                  |
                                                  v
-                                      web page on localhost:8080
+                                      React page (signed-in people only, when hosted)
 ```
 
 Every source has one entry in `data/sources.json`, with a mode:
@@ -41,11 +41,28 @@ Every source has one entry in `data/sources.json`, with a mode:
 - If a downloaded list is over 30% smaller than the saved one, the saved one is kept.
 - The build stops if a source is missing from the registry.
 
+**Accounts**
+
+- The server handles sign-in itself (Spring Security). Without it, only the sign-in page and `/api/v1/auth` answer; everything else under `/api/v1` returns 401. `/api/v1/admin` is for the owner only.
+- There is no open registration. The owner creates a one-time link that lasts 7 days, and the person chooses their own password. Passwords are stored as bcrypt hashes and links as SHA-256 hashes.
+- Repeated wrong passwords are refused for 15 minutes. Each person also has a request limit.
+- Activity is a daily count for each person, feature and charger. Search text, trips and location are never stored. Counts older than 90 days are deleted when the app starts.
+- Accounts, sessions and activity are in one H2 file in `APP_STATE_DIR`. `start.sh` sets `APP_LOGIN=off`; without that setting, sign-in is on.
+
+**The page**
+
+The page is in `frontend/` (React, TypeScript, Vite, MapLibre). `start.sh` builds it into `frontend/dist`, and the server serves it. For live editing, run `./start.sh` and then `npm --prefix frontend run dev`.
+
+- `src/lib.ts` holds the rules that must be right: status expiry, which plugs fit a car, filters and gaps. They are tested in `lib.test.ts`.
+- `src/vehicles.json` lists cars and their sockets, each with its source. A car whose socket could not be confirmed has none, and the driver chooses it.
+- A charger with no recorded plug is shown as "not known", never as fitting or not fitting.
+- The chosen car is saved only in the browser.
+
 **Main screen: find chargers**
 
 Search for a town, place or charger name, or use your location. The nearest 25 chargers are listed with live status where a source provides it. Opening a charger offers "Places nearby" (food, toilets, shops, cash, health, places to stay and see) within 1 km. That list is fetched only when asked for, and remembered for a day in memory. The trip planner is an extra feature below this.
 
-**Outside services (no Google, no keys)**
+**Outside services (no Google, no keys; only the Directions and nearby-place links open Google Maps)**
 
 | Need | Service | Why |
 |---|---|---|

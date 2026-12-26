@@ -2,7 +2,7 @@ import { useEffect, useRef, type ReactNode } from 'react';
 
 export type Snap = 'peek' | 'half' | 'full';
 export const TABS = 60;
-const SEARCH = 78;
+const SEARCH = 126; // room for the search box and the buttons under it
 
 export function sheetHeight(snap: Snap, vh: number, tall: boolean) {
   const full = vh - TABS - (tall ? 12 : SEARCH);
@@ -14,12 +14,12 @@ export default function Sheet({ snap, setSnap, vh, tall, phone, viewKey, head, c
   snap: Snap; setSnap: (s: Snap) => void; vh: number; tall: boolean; phone: boolean; viewKey: string; head: ReactNode; children: ReactNode;
 }) {
   const el = useRef<HTMLElement>(null), body = useRef<HTMLDivElement>(null);
-  const drag = useRef<{ y: number; h: number; moved: boolean; lastY: number; lastT: number; speed: number } | null>(null);
-  const suppressClick = useRef(false);
+  const drag = useRef<{ y: number; h: number; moved: boolean; onHandle: boolean; lastY: number; lastT: number; speed: number } | null>(null);
   const height = sheetHeight(snap, vh, tall);
   useEffect(() => { body.current?.scrollTo(0, 0); }, [viewKey]);
   const order: Snap[] = ['peek', 'half', 'full'];
 
+  const step = () => setSnap(snap === 'half' ? 'full' : 'half');
   const end = () => {
     const d = drag.current, node = el.current;
     drag.current = null;
@@ -27,8 +27,6 @@ export default function Sheet({ snap, setSnap, vh, tall, phone, viewKey, head, c
     node.classList.remove('dragging');
     node.style.height = `${height}px`;
     if (!d.moved) return;
-    suppressClick.current = true;
-    setTimeout(() => { suppressClick.current = false; }, 50);
     const now = d.h + d.y - d.lastY;
     const by = (s: Snap) => Math.abs(sheetHeight(s, vh, tall) - (now + d.speed * 180)); // a flick carries on a little
     setSnap(order.reduce((a, b) => (by(b) < by(a) ? b : a)));
@@ -38,7 +36,7 @@ export default function Sheet({ snap, setSnap, vh, tall, phone, viewKey, head, c
       <div className="grab"
         onPointerDown={e => {
           if (!phone || e.button !== 0 || (e.target as HTMLElement).closest('.sheethead button, .sheethead a')) return;
-          drag.current = { y: e.clientY, h: el.current!.offsetHeight, moved: false, lastY: e.clientY, lastT: e.timeStamp, speed: 0 };
+          drag.current = { y: e.clientY, h: el.current!.offsetHeight, moved: false, onHandle: !!(e.target as HTMLElement).closest('.handle'), lastY: e.clientY, lastT: e.timeStamp, speed: 0 };
           e.currentTarget.setPointerCapture(e.pointerId);
         }}
         onPointerMove={e => {
@@ -51,10 +49,10 @@ export default function Sheet({ snap, setSnap, vh, tall, phone, viewKey, head, c
           el.current!.classList.add('dragging');
           el.current!.style.height = `${Math.max(90, Math.min(sheetHeight('full', vh, tall), d.h + d.y - e.clientY))}px`;
         }}
-        onPointerUp={e => { const tap = drag.current && !drag.current.moved; end(); if (tap && !(e.target as HTMLElement).closest('.handle')) setSnap(snap === 'peek' ? 'half' : snap); }}
+        onPointerUp={() => { const d = drag.current; end(); if (d && !d.moved) { if (d.onHandle) step(); else if (snap === 'peek') setSnap('half'); } }}
         onPointerCancel={end}>
         <button type="button" className="handle" aria-label={snap === 'full' ? 'Make the panel smaller' : 'Make the panel bigger'}
-          onClick={() => { if (!suppressClick.current) setSnap(snap === 'peek' ? 'half' : snap === 'half' ? 'full' : 'half'); }}
+          onClick={e => { if (e.detail === 0) step(); }} // keyboard; taps are handled above
           onKeyDown={e => {
             const i = order.indexOf(snap);
             if (e.key === 'ArrowUp' && i < 2) setSnap(order[i + 1]!);

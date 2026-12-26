@@ -89,18 +89,26 @@ export function longestGap(positionsKm: number[], tripKm: number) {
   return { gap, from };
 }
 
-export async function api<T>(path: string, body?: unknown): Promise<T> {
+export class ApiError extends Error {
+  constructor(message: string, public status: number) { super(message); }
+}
+export async function api<T>(path: string, body?: unknown, method = body === undefined ? 'GET' : 'POST'): Promise<T> {
   let r: Response;
   try {
-    r = await fetch('/api/v1' + path, body === undefined ? undefined
-      : { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+    const token = document.cookie.match(/(?:^|; )XSRF-TOKEN=([^;]*)/)?.[1] ?? '';
+    r = await fetch('/api/v1' + path, { method, headers: { 'Content-Type': 'application/json', ...(method === 'GET' ? {} : { 'X-XSRF-TOKEN': token }) },
+      body: body === undefined ? undefined : JSON.stringify(body) });
   } catch {
-    throw new Error('The app server is not reachable. Check that it is running.');
+    throw new ApiError('PlanMyEvTrip is not reachable. Check your connection and try again.', 0);
   }
+  if (r.status === 204) return undefined as T;
   const j = await r.json().catch(() => null);
-  if (!r.ok || j === null) throw new Error(j?.message || 'Something went wrong. Try again.');
+  if (r.status === 401 && !path.startsWith('/auth/')) dispatchEvent(new Event('signed-out'));
+  if (!r.ok || j === null) throw new ApiError(j?.message || (r.status === 401 ? 'Please sign in again.' : 'Something went wrong. Try again.'), r.status);
   return j as T;
 }
+/** Counts the use of a feature for the owner's activity page. Never sends typed text or a location. */
+export const track = (kind: string, id = '') => { api('/events', { kind, id }).catch(() => {}); };
 
 export function locate(): Promise<Spot> {
   return new Promise((ok, fail) => {
@@ -116,11 +124,10 @@ export function locate(): Promise<Spot> {
 }
 
 /** Opens the phone's own maps app where there is one. */
-export function directionsUrl(s: { lat: number; lng: number; name: string }, agent = navigator.userAgent) {
-  if (/android/i.test(agent)) return `geo:0,0?q=${s.lat},${s.lng}(${encodeURIComponent(s.name)})`;
-  if (/iphone|ipad|macintosh/i.test(agent)) return `https://maps.apple.com/?daddr=${s.lat},${s.lng}`;
-  return `https://www.openstreetmap.org/directions?to=${s.lat},${s.lng}`;
-}
+/** Google's own links: they open the Google Maps app when it is installed, otherwise the website. No key is needed. */
+type Point = { lat: number; lng: number };
+export const directionsUrl = (p: Point) => `https://www.google.com/maps/dir/?api=1&destination=${p.lat},${p.lng}&travelmode=driving`;
+export const placeUrl = (p: Point) => `https://www.google.com/maps/search/?api=1&query=${p.lat},${p.lng}`;
 
 const CAR_KEY = 'planmyevtrip.car';
 export function loadCar(): Car | null {

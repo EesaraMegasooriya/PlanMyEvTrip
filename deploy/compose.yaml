@@ -1,0 +1,24 @@
+# Its own project name and network, so it does not touch other projects on the server.
+name: planmyevtrip
+services:
+  app:
+    build: .
+    image: planmyevtrip:latest
+    restart: unless-stopped
+    # Reachable only from the server itself; the Cloudflare Tunnel connects to it. The app has its own login.
+    ports: ["127.0.0.1:${HOST_PORT:?choose a free port}:8080"]
+    environment:
+      APP_URL: https://ev.eesara.com
+      APP_OWNER: eesara
+      APP_HTTPS: "true"   # the login cookie is sent only over https
+    volumes: ["state:/app/state"]   # accounts and activity; kept when the app is updated
+    mem_limit: 512m
+    cpus: 1.0
+    pids_limit: 200
+    read_only: true
+    tmpfs: ["/tmp"]
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    logging: { driver: json-file, options: { max-size: 10m, max-file: "3" } }
+volumes:
+  state:

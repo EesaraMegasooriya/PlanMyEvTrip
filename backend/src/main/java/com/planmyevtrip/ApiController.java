@@ -43,7 +43,7 @@ public class ApiController {
         return live.current();
     }
 
-    @GetMapping("/sources")
+    @GetMapping("/admin/sources")
     List<SourceView> sources() {
         Map<String, LiveFeed.Health> health = live.health().stream().collect(Collectors.toMap(LiveFeed.Health::source, h -> h));
         List<StationStore.Station> all = store.stations().stations();
