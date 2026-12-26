@@ -31,6 +31,7 @@ public class SharedService {
 
     private static final Logger log = LoggerFactory.getLogger(SharedService.class);
     private static final int MAX_BYTES = 8_000_000;
+    private static final int MAX_WAITING = 8; // more than this and people are asked to try again, so the site itself stays fast
     private static final int MAX_SAVED_BYTES = 20_000_000;
     private final String name;
     private final String baseUrl;
@@ -63,8 +64,12 @@ public class SharedService {
 
     /** Returns the answer for status 200, and also for 400, which these services use for "no route found". */
     public JsonNode get(String pathAndQuery) {
+        JsonNode known = known(pathAndQuery);
+        if (known != null) {
+            return known; // a remembered answer never waits in line
+        }
         try {
-            if (!turn.tryLock(20, TimeUnit.SECONDS)) {
+            if (turn.getQueueLength() >= MAX_WAITING || !turn.tryLock(20, TimeUnit.SECONDS)) {
                 throw new Unavailable(name + " is busy. Try again in a moment.");
             }
         } catch (InterruptedException e) {
@@ -72,9 +77,9 @@ public class SharedService {
             throw new Unavailable(name + " was interrupted.");
         }
         try {
-            Saved s = saved.get(pathAndQuery);
-            if (s != null && clock.instant().isBefore(s.until())) {
-                return json.readTree(s.body());
+            known = known(pathAndQuery); // someone ahead in the line may have asked the same
+            if (known != null) {
+                return known;
             }
             if (refused) {
                 throw new Unavailable(name + " refused our requests, so calls are stopped.");
@@ -88,12 +93,22 @@ public class SharedService {
         }
     }
 
+    private JsonNode known(String key) {
+        Saved s;
+        synchronized (saved) {
+            s = saved.get(key);
+        }
+        return s != null && clock.instant().isBefore(s.until()) ? json.readTree(s.body()) : null;
+    }
+
     private void remember(String key, byte[] body) {
-        Saved old = saved.put(key, new Saved(body, clock.instant().plus(Duration.ofDays(1))));
-        savedBytes += body.length - (old == null ? 0 : old.body().length);
-        for (var it = saved.values().iterator(); savedBytes > MAX_SAVED_BYTES && it.hasNext(); ) {
-            savedBytes -= it.next().body().length;
-            it.remove();
+        synchronized (saved) {
+            Saved old = saved.put(key, new Saved(body, clock.instant().plus(Duration.ofDays(1))));
+            savedBytes += body.length - (old == null ? 0 : old.body().length);
+            for (var it = saved.values().iterator(); savedBytes > MAX_SAVED_BYTES && it.hasNext(); ) {
+                savedBytes -= it.next().body().length;
+                it.remove();
+            }
         }
     }
 
@@ -107,7 +122,7 @@ public class SharedService {
                 }
             }
             HttpRequest request = HttpRequest.newBuilder(URI.create(baseUrl + pathAndQuery)).timeout(Duration.ofSeconds(15))
-                    .header("Accept", "application/json").header("User-Agent", "personal-ev-map/0.1 (private, one user)").build();
+                    .header("Accept", "application/json").header("User-Agent", "ev-charger-map/0.2").build();
             HttpResponse<java.io.InputStream> response;
             try {
                 response = http.send(request, HttpResponse.BodyHandlers.ofInputStream());

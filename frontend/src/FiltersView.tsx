@@ -15,6 +15,8 @@ export default function FiltersView({ f, set, all, car, count, hidden, onDone }:
       {hidden > 0 && <p className="muted">{hidden} more places are left out because their type or power is not known.</p>}
       {!!car?.plugs.length && <label className="tick"><input type="checkbox" checked={f.showUnknownPlugs} onChange={e => set({ ...f, showUnknownPlugs: e.target.checked })} />
         <span><b>Include chargers with unknown plugs</b><small>They may not fit your car. They look faded on the map</small></span></label>}
+      <label className="tick"><input type="checkbox" checked={f.hideReported} onChange={e => set({ ...f, hideReported: e.target.checked })} />
+        <span><b>Hide chargers reported not working</b><small>Two or more drivers reported a problem</small></span></label>
       <fieldset><legend>Brands</legend>
         <button type="button" className="btn" onClick={() => set({ ...f, hiddenBrands: f.hiddenBrands.length ? [] : brands.map(b => b[0]) })}>{f.hiddenBrands.length ? 'Select all' : 'Clear all'}</button>
         <div className="brands">{brands.map(([b, n]) => <label key={b} className="tick"><input type="checkbox" checked={!f.hiddenBrands.includes(b)}

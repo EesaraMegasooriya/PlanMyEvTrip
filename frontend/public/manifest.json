@@ -1,0 +1,17 @@
+{
+  "id": "/",
+  "name": "PlanMyEvTrip",
+  "short_name": "PlanMyEvTrip",
+  "description": "EV chargers in Sri Lanka, from every brand, on one map.",
+  "lang": "en",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#00102a",
+  "theme_color": "#00102a",
+  "icons": [
+    { "src": "/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "/icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

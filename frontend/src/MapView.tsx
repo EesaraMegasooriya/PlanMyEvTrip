@@ -2,12 +2,12 @@ import type { Feature, FeatureCollection } from 'geojson';
 import maplibregl, { type GeoJSONSource, type LngLatBoundsLike } from 'maplibre-gl';
 import 'maplibre-gl/dist/maplibre-gl.css';
 import { useEffect, useRef, useState } from 'react';
-import { fitOf, statusOf, type Car, type LiveMap, type Spot, type Station } from './lib';
+import { avoid, fitOf, statusOf, type Car, type LiveMap, type ReportMap, type Spot, type Station } from './lib';
 
 export type Focus = { points: [number, number][]; maxZoom: number };
 type Padding = { top: number; bottom: number; left: number; right: number };
 type Props = {
-  stations: Station[]; live: LiveMap; car: Car | null; selected: Station | null; center: Spot | null;
+  stations: Station[]; live: LiveMap; reports: ReportMap; car: Car | null; selected: Station | null; center: Spot | null;
   line: [number, number][] | null; ends: (Spot | null)[]; focus: Focus | null; padding: () => Padding;
   onSelect: (id: string) => void; onEmpty: () => void; onHold: (lat: number, lng: number) => void;
   onView: (v: { west: number; east: number; south: number; north: number }) => void;
@@ -74,15 +74,15 @@ export default function MapView(p: Props) {
     return () => { stop(); m.remove(); };
   }, []);
 
-  const color = (s: Station) => ({ AVAILABLE: '#16a34a', CHARGING: '#d97706', INOPERATIVE: '#dc2626', OUTOFORDER: '#dc2626' })[statusOf(p.live, s.id) ?? ''] ?? '#475b76';
+  const color = (s: Station) => avoid(p.reports, p.live, s.id) ? '#dc2626' : ({ AVAILABLE: '#16a34a', CHARGING: '#d97706', INOPERATIVE: '#dc2626', OUTOFORDER: '#dc2626' })[statusOf(p.live, s.id) ?? ''] ?? '#475b76';
   const point = (s: Station): Feature => ({ type: 'Feature', geometry: { type: 'Point', coordinates: [s.lng, s.lat] }, properties: {
     id: s.id, color: color(s), free: statusOf(p.live, s.id) === 'AVAILABLE' ? 1 : 0, sure: !p.car?.plugs.length || fitOf(s, p.car.plugs).fit !== 'unknown' } });
   useEffect(() => {
     if (map) (map.getSource('s') as GeoJSONSource).setData({ type: 'FeatureCollection', features: p.stations.map(point) });
-  }, [map, p.stations, p.live, p.car]);
+  }, [map, p.stations, p.live, p.reports, p.car]);
   useEffect(() => {
     if (map) (map.getSource('sel') as GeoJSONSource).setData({ type: 'FeatureCollection', features: p.selected ? [point(p.selected)] : [] });
-  }, [map, p.selected, p.live]);
+  }, [map, p.selected, p.live, p.reports]);
   useEffect(() => {
     if (map) (map.getSource('route') as GeoJSONSource).setData(p.line ? { type: 'Feature', geometry: { type: 'LineString', coordinates: p.line }, properties: {} } : EMPTY);
   }, [map, p.line]);

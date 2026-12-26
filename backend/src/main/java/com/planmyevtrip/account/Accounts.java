@@ -77,10 +77,10 @@ public class Accounts implements UserDetailsService {
     /** Until the owner has a password, each start writes a new one-time link to a file on the server. The log never shows it. */
     @EventListener(ApplicationReadyEvent.class)
     void prepareOwner() throws IOException {
+        db.sql("delete from activity where on_day < ?").param(today().minusDays(KEEP_DAYS)).update();
         if (!loginOn) {
             return;
         }
-        db.sql("delete from activity where on_day < ?").param(today().minusDays(KEEP_DAYS)).update();
         Optional<Person> existing = people().stream().filter(p -> p.role().equals("OWNER")).findFirst();
         if (existing.isPresent() && existing.get().joined()) {
             Files.deleteIfExists(ownerFile);

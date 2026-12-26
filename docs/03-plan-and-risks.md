@@ -1,6 +1,8 @@
 # Implementation plan and risks
 
-## Scope: private educational project
+> **Update, 26 December 2026:** the owner opened ev.eesara.com to everyone, without a login. The private-use answers below no longer apply, and the steps in "Before going public" are still to be done.
+
+## Scope: private educational project (before it was opened)
 
 Updated 26 December 2026. PlanMyEVTrip is for the owner's own use and learning. It runs locally and is not offered to the public. That settles the earlier questions:
 
@@ -17,7 +19,7 @@ Still true for private use: collect only from public pages whose terms and robot
 
 ## Data available now
 
-`python3 tools/build_stations.py` combines everything below into **557 locations** (26 December 2026) and writes `map.html`. Add `--refresh` to download the operators' current lists first.
+`python3 tools/build_stations.py` combines everything below into **559 locations** (26 December 2026) and writes `map.html`. Add `--refresh` to download the operators' current lists first.
 
 | Source | Records |
 |---|---|
@@ -39,13 +41,13 @@ The operator lists come from public pages whose robots files, where present, all
 | Not collected automatically | Reason | How to add |
 |---|---|---|
 | Lanka EV Plus updates | Its terms forbid scraping, so the app is not queried | Ask them, or by hand |
-| eMotion (about 30) | Terms forbid reuse without written consent | Ask them |
+| eMotion (about 30) | Terms forbid reuse without written consent. A comparison list from December 2026 also holds them; they were not copied from it | Ask them |
 | VEDRIVE at Nilaveli Beach Hotel, W15 Lake Gregory and W15 Ambuluwawa | Confirmed sites, but no reliable coordinates | By hand |
 | REcharge LK updates | Not downloaded automatically | Ask them for a proper feed |
 | LECO beyond 3 sites | Website was unreachable; its eMotion-run chargers fall under eMotion's terms | By hand, or ask them |
 | ChargeLK, ChargeUP and others | No public list found | By hand, or ask them |
 
-Stations you add go in `data/manual-stations.csv`, one line each.
+Stations you add go in `data/manual-stations.csv`, one line each. EVCircle chargers are at private homes, so their positions are rounded to about 1 km.
 
 ## How accuracy is improved
 
@@ -66,7 +68,7 @@ More sources mostly add coverage. Accuracy comes from agreement and checking, so
 
 | Part | State |
 |---|---|
-| Station list from all usable sources | Done: 557 locations |
+| Station list from all usable sources | Done: 559 locations |
 | Source registry and refresh | Done |
 | Live status | Done for VOLT Charge (110 locations). No other source gives a usable live feed |
 | **Main feature:** find chargers near a place, with live status and places nearby | Done |
@@ -102,7 +104,7 @@ Dropped for now: ChargeLK, the Hub receiver, Redis, production deployment and lo
 | Different stations merged | Admin approval; same-source rule; reversible merges |
 | Scope too large for one person | Each phase leaves something usable; stop after any of them |
 
-## Before going public
+## Before going public (still open)
 
 1. Choose: remove OpenStreetMap chargers, or publish the combined station list under ODbL. The OSM Foundation's guidelines give combining and de-duplicating two lists as an example that may trigger share-alike.
 2. Ask PUCSL whether registration as an E-Mobility Service Provider applies. Its triggers include "digital platforms or mobile applications for EV charging access", and its service list includes "Real-time Station Information".

@@ -204,9 +204,10 @@ def recharge():
 
 
 def evcircle():
+    """These chargers are at private homes, so the exact position never leaves the saved copy: it is rounded to about 1 km."""
     data = json.loads((OPS / "evcircle-locations.json").read_text())
-    return [rec("EVCircle website", "EVCircle", s["station_name"], s["latitude"], s["longitude"],
-                "" if re.match(r"[\d., ]+$", s["location"]) else s["location"], data["fetched"]) for s in data["stations"]]
+    return [rec("EVCircle website", "EVCircle", s["station_name"], round(float(s["latitude"]), 2), round(float(s["longitude"]), 2),
+                "Private home, shown only roughly. Ask EVCircle for the address before you go.", data["fetched"]) for s in data["stations"]]
 
 
 def lankaevplus():
@@ -217,7 +218,8 @@ def lankaevplus():
 
 def researched():
     with open(ROOT / "data/researched-stations.csv", newline="") as f:
-        return [rec("Operator announcement", r["operator"], r["name"], r["lat"], r["lng"], r["address"])
+        return [rec(r["source"] or "Operator announcement", r["operator"], r["name"], r["lat"], r["lng"], r["address"],
+                    site_kw=float(r["power_kw"]) if r["power_kw"] else None)
                 for r in csv.DictReader(f)]
 
 

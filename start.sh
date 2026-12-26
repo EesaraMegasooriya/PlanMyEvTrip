@@ -29,5 +29,5 @@ if [ "$1" = "--phone" ]; then
   echo "On your phone, on the same Wi-Fi, open: http://${IP:-this-computers-address}:8080"
   echo "Anyone on this Wi-Fi can open it while it runs. Use it only on a network you trust."
 fi
-export APP_LOGIN=off   # accounts are used on the public server, not on this computer
+export APP_LOGIN=off   # no accounts, the same as the public site
 cd backend && exec "$JAVA_HOME/bin/java" -jar target/planmyevtrip-0.1.0.jar

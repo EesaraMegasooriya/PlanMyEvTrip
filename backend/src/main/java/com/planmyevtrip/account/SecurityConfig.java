@@ -62,11 +62,12 @@ public class SecurityConfig {
                 .authorizeHttpRequests(a -> {
                     if (on) {
                         a.requestMatchers("/api/v1/auth/**").permitAll().requestMatchers("/api/v1/admin/**").hasRole("OWNER")
-                                .requestMatchers("/api/**").authenticated().requestMatchers("/actuator/health").permitAll()
-                                .requestMatchers("/actuator/**").denyAll();
+                                .requestMatchers("/api/**").authenticated();
                     } else {
-                        a.requestMatchers("/api/v1/admin/**").denyAll();
+                        // Open to everyone: nobody can sign in, so there is no password to guess and no owner page to reach.
+                        a.requestMatchers("/api/v1/auth/me").permitAll().requestMatchers("/api/v1/auth/**", "/api/v1/admin/**").denyAll();
                     }
+                    a.requestMatchers("/actuator/health").permitAll().requestMatchers("/actuator/**").denyAll();
                     a.anyRequest().permitAll();
                 })
                 .addFilterAfter(new SpeedLimit(limits), AuthorizationFilter.class);
@@ -86,8 +87,8 @@ public class SecurityConfig {
             String path = q.getRequestURI();
             if (path.startsWith("/api/")) {
                 String who = q.getUserPrincipal() == null ? address(q) : q.getUserPrincipal().getName();
-                int most = path.endsWith("/trip") ? 6 : path.endsWith("/nearby") ? 20 : path.endsWith("/places") ? 40 : 200;
-                String group = most == 200 ? "other" : path.substring(path.lastIndexOf('/'));
+                int most = path.endsWith("/trip") ? 10 : path.endsWith("/nearby") ? 20 : path.endsWith("/places") ? 40 : 400; // phones on one mobile network can share an address
+                String group = most == 400 ? "other" : path.substring(path.lastIndexOf('/'));
                 if (!limits.allow("speed " + group + " " + who, most, 60)) {
                     r.setStatus(429);
                     r.setHeader("Retry-After", "60");
@@ -101,7 +102,7 @@ public class SecurityConfig {
     }
 
     /** Behind the Cloudflare Tunnel every request comes from the server itself, so Cloudflare's header names the visitor. */
-    static String address(HttpServletRequest q) {
+    public static String address(HttpServletRequest q) {
         String cf = q.getHeader("CF-Connecting-IP");
         return cf != null && cf.length() < 60 ? cf : q.getRemoteAddr();
     }

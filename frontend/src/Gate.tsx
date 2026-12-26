@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { Invite, Login, type Me } from './Account';
 import App from './App';
 import { Splash } from './Logo';
-import { api } from './lib';
+import { api, tracking } from './lib';
 
 /** Decides between the invitation, the sign-in screen and the app. The server checks every request again. */
 export default function Gate() {
@@ -19,5 +19,6 @@ export default function Gate() {
   if (token && !(me && !me.login)) return <Invite key={token} token={token} onDone={m => { setMe(m); setChecked(true); }} />;
   if (error) return <main className="front"><img src="/logo.webp" alt="PlanMyEvTrip" width="760" height="195" /><section><h1>Not connected</h1><div className="form"><p role="alert">{error}</p><div className="acts"><button type="button" className="btn main" onClick={check}>Try again</button></div></div></section></main>;
   if (!checked) return <Splash leaving={false} />;
+  tracking.on = !!me?.login;
   return me ? <App key={me.username} me={me} /> : <Login onDone={setMe} />;
 }

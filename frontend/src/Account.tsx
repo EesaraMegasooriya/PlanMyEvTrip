@@ -60,7 +60,7 @@ export function Invite({ token, onDone }: { token: string; onDone: (m: Me) => vo
   );
 }
 
-const KINDS: Record<string, string> = { visit: 'visits', search: 'place searches', 'near-me': '“near me” searches', open: 'chargers opened', directions: 'directions', nearby: 'nearby lookups', trip: 'trips planned' };
+const KINDS: Record<string, string> = { visit: 'visits', search: 'place searches', 'near-me': '“near me” searches', open: 'chargers opened', directions: 'directions', share: 'shares', nearby: 'nearby lookups', trip: 'trips planned' };
 const add = (m: Map<string, number>, k: string, n: number) => m.set(k, (m.get(k) ?? 0) + n);
 const top = (m: Map<string, number>, n: number) => [...m].sort((a, b) => b[1] - a[1]).slice(0, n);
 

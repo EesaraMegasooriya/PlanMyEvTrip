@@ -8,7 +8,7 @@
     {"name": "DIMO EVO website", "operator": "DIMO EVO", "mode": "LIST", "refresh": "--refresh", "note": "Map pins only."},
     {"name": "John Keells BYD list", "operator": "", "mode": "LIST", "refresh": "--refresh", "note": "Partner list; adds plug types."},
     {"name": "REcharge LK website", "operator": "REcharge LK", "mode": "COPY", "refresh": "none", "note": "Never fetch automatically. Ask the operator for a proper feed first."},
-    {"name": "EVCircle website", "operator": "EVCircle", "mode": "COPY", "refresh": "by hand", "note": "Has an 'availability' number whose meaning is undocumented, so it is not shown."},
+    {"name": "EVCircle website", "operator": "EVCircle", "mode": "COPY", "refresh": "by hand", "note": "Has an 'availability' number whose meaning is undocumented, so it is not shown. Chargers are at private homes, so positions are rounded to about 1 km."},
     {"name": "Lanka EV Plus list", "operator": "Lanka EV Plus", "mode": "COPY", "refresh": "by hand", "note": "Terms forbid scraping. Live status needs their written permission."},
     {"name": "Operator announcement", "operator": "VEDRIVE", "mode": "COPY", "refresh": "by hand", "note": "Sites named by the operator; pins mark the building."},
     {"name": "PUCSL map", "operator": "", "mode": "COPY", "refresh": "by hand", "note": "Regulator's map."},

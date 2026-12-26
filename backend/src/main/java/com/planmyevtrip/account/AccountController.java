@@ -39,7 +39,7 @@ public class AccountController {
     public record Me(String username, boolean owner, boolean login) {}
 
     private static final int QUARTER_HOUR = 900;
-    private static final Set<String> KINDS = Set.of("visit", "search", "near-me", "open", "directions", "nearby", "trip");
+    private static final Set<String> KINDS = Set.of("visit", "search", "near-me", "open", "directions", "share", "nearby", "trip");
     private final Accounts accounts;
     private final AuthenticationManager manager;
     private final SecurityContextRepository contexts;

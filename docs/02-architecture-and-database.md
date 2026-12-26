@@ -15,7 +15,7 @@ The first section describes what is built. Everything after it is the larger des
                           /api/v1/stations, /live, /places, /nearby, /trip
                                                  |
                                                  v
-                                      React page (signed-in people only, when hosted)
+                                      React page (open to everyone)
 ```
 
 Every source has one entry in `data/sources.json`, with a mode:
@@ -41,13 +41,23 @@ Every source has one entry in `data/sources.json`, with a mode:
 - If a downloaded list is over 30% smaller than the saved one, the saved one is kept.
 - The build stops if a source is missing from the registry.
 
-**Accounts**
+**Reports from drivers**
+
+- Package `report`, tables `report` and `report_flag`. No account is needed.
+- Each person's newest opinion from the last 30 days counts. One problem shows "Problem reported"; two different people make it a red warning; a newer "Working" report clears it. A current live status keeps its colour, and the report is shown beside it.
+- People are told apart by a keyed hash of their internet address (blanked after 30 days). A random code in the browser lets a person replace or delete their own report. Reports are deleted after 180 days.
+- Notes: up to 200 characters, no links, email addresses or phone numbers. Limits: 8 reports an hour and 25 a day per address, 5 a day per charger, 2,000 a day in total.
+- Three different people can hide a note until the owner decides on the private page. Its link is in `/app/state/moderator-link.txt`.
+
+**Accounts (built, but switched off since the site became public on 26 December 2026)**
+
+With `APP_LOGIN=off`, everyone can use the map, nobody can sign in and nothing is counted. The points below apply only with `APP_LOGIN=on`.
 
 - The server handles sign-in itself (Spring Security). Without it, only the sign-in page and `/api/v1/auth` answer; everything else under `/api/v1` returns 401. `/api/v1/admin` is for the owner only.
 - There is no open registration. The owner creates a one-time link that lasts 7 days, and the person chooses their own password. Passwords are stored as bcrypt hashes and links as SHA-256 hashes.
 - Repeated wrong passwords are refused for 15 minutes. Each person also has a request limit.
 - Activity is a daily count for each person, feature and charger. Search text, trips and location are never stored. Counts older than 90 days are deleted when the app starts.
-- Accounts, sessions and activity are in one H2 file in `APP_STATE_DIR`. `start.sh` sets `APP_LOGIN=off`; without that setting, sign-in is on.
+- Accounts, sessions and activity are in one H2 file in `APP_STATE_DIR`. `start.sh` and `deploy/compose.yaml` set `APP_LOGIN=off`; without that setting, sign-in is on.
 
 **The page**
 
@@ -62,7 +72,7 @@ The page is in `frontend/` (React, TypeScript, Vite, MapLibre). `start.sh` build
 
 Search for a town, place or charger name, or use your location. The nearest 25 chargers are listed with live status where a source provides it. Opening a charger offers "Places nearby" (food, toilets, shops, cash, health, places to stay and see) within 1 km. That list is fetched only when asked for, and remembered for a day in memory. The trip planner is an extra feature below this.
 
-**Outside services (no Google, no keys; only the Directions and nearby-place links open Google Maps)**
+**Outside services (no Google, no keys; only the Directions, nearby-place and shared links open Google Maps or Apple Maps)**
 
 | Need | Service | Why |
 |---|---|---|
